@@ -65,6 +65,11 @@ warning is logged. In `ENVIRONMENT=production` demo users are never created
 unless you explicitly set `SEED_DEMO_USERS=true` **and** a strong
 `DEMO_USER_PASSWORD`. Never reuse a real password.
 
+To make the login page's demo buttons fill both email **and** password, set
+`NEXT_PUBLIC_DEMO_USER_PASSWORD` (frontend build env) to the same value and
+rebuild/redeploy — `NEXT_PUBLIC_*` values are inlined at build time. Leave it
+unset to keep email-only prefill.
+
 ## Demo flow (fully automated)
 
 1. Login as **City Administrator** → Pune Dashboard

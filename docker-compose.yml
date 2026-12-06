@@ -126,6 +126,7 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
         NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN:-}
         NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
+        NEXT_PUBLIC_DEMO_USER_PASSWORD: ${NEXT_PUBLIC_DEMO_USER_PASSWORD:-}
         BACKEND_URL: ${BACKEND_URL:-http://backend:8000}
     ports:
       - "3000:3000"
@@ -133,6 +134,7 @@ services:
       - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
       - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN:-}
       - NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
+      - NEXT_PUBLIC_DEMO_USER_PASSWORD=${NEXT_PUBLIC_DEMO_USER_PASSWORD:-}
       - BACKEND_URL=${BACKEND_URL:-http://backend:8000}
     depends_on:
       - backend

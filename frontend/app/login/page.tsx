@@ -39,8 +39,7 @@ function getApiErrorDetail(err: unknown): { status?: number; message?: string } 
   return {};
 }
 
-// Emails only. Passwords are never shipped in the client bundle; demo users
-// exist only if the operator set DEMO_USER_PASSWORD on the backend.
+const DEMO_USER_PASSWORD = process.env.NEXT_PUBLIC_DEMO_USER_PASSWORD?.trim() ?? "";
 const DEMO_ACCOUNTS: { role: string; label: string; email: string }[] = [
   { role: "admin", label: "Admin", email: "admin@pune.gov.in" },
   { role: "officer", label: "Officer", email: "officer@mpcb.gov.in" },
@@ -75,16 +74,12 @@ export default function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
-  // Spread these into the inputs, but wrap onBlur so we can also clear the
-  // focus-animation state without dropping react-hook-form's own blur
-  // handling (validation, touched tracking, etc).
   const emailField = register("email");
   const passwordField = register("password");
 
   const onSubmit = async (data: FormData) => {
     setError(null);
 
-    // Step 1: authenticate and obtain tokens.
     let loginResult: { access_token: string; refresh_token: string };
     try {
       loginResult = await authApi.login(data.email.trim(), data.password);
@@ -98,19 +93,13 @@ export default function LoginPage() {
       return;
     }
 
-    // Step 2: persist tokens BEFORE calling any authenticated endpoint.
-    // The axios request interceptor reads the access_token cookie to attach
-    // the Authorization header, so /auth/me must not fire until this has run.
     setTokens(loginResult.access_token, loginResult.refresh_token);
 
-    // Step 3: fetch the authenticated user profile.
     try {
       const me = await authApi.me();
       setUser({ ...me, role: me.role as UserRole });
       router.push("/dashboard");
     } catch (err: unknown) {
-      // Login succeeded but session initialization failed - don't strand the
-      // user with valid-looking tokens and no user object.
       clearAuth();
       const { message } = getApiErrorDetail(err);
       setError(
@@ -123,7 +112,16 @@ export default function LoginPage() {
 
   const fillDemo = (email: string) => {
     setValue("email", email, { shouldValidate: true, shouldDirty: true, shouldTouch: true });
-    setValue("password", "", { shouldDirty: false });
+    if (DEMO_USER_PASSWORD) {
+      setValue("password", DEMO_USER_PASSWORD, {
+        shouldValidate: true,
+        shouldDirty: true,
+        shouldTouch: true,
+      });
+      setShowPass(true);
+    } else {
+      setValue("password", "", { shouldDirty: false });
+    }
     setError(null);
   };
 
@@ -309,7 +307,9 @@ export default function LoginPage() {
 
           {/* Demo accounts */}
           <div className="mt-6 pt-6 border-t border-slate-200">
-            <p className="text-xs font-medium text-slate-500 mb-3 text-center">Demo accounts (email prefill)</p>
+            <p className="text-xs font-medium text-slate-500 mb-3 text-center">
+              Demo accounts ({DEMO_USER_PASSWORD ? "credentials" : "email"} prefill)
+            </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {DEMO_ACCOUNTS.map((account) => (
                 <motion.button
@@ -325,7 +325,11 @@ export default function LoginPage() {
                 </motion.button>
               ))}
             </div>
-            <p className="text-xs text-slate-400 mt-2 text-center">Click to fill the email, then enter the demo password configured for this environment</p>
+            <p className="text-xs text-slate-400 mt-2 text-center">
+              {DEMO_USER_PASSWORD
+                ? "Click to fill email and password, then sign in"
+                : "Click to fill the email, then enter the demo password configured for this environment"}
+            </p>
           </div>
         </div>
 
