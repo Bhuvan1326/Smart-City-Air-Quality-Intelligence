@@ -1,0 +1,143 @@
+version: "3.9"
+
+services:
+  db:
+    image: timescale/timescaledb-ha:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-airquality}
+      POSTGRES_USER: ${POSTGRES_USER:-airuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airpass}
+    ports:
+      - "5435:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/01_init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-airuser} -d ${POSTGRES_DB:-airquality}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: alembic upgrade head
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://airuser:airpass@db:5432/airquality}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql+asyncpg://airuser:airpass@db:5432/airquality}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - SECRET_KEY=${SECRET_KEY:-changeme-in-production-min-32-chars}
+      - ALGORITHM=${ALGORITHM:-HS256}
+      - ACCESS_TOKEN_EXPIRE_MINUTES=${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      - REFRESH_TOKEN_EXPIRE_DAYS=${REFRESH_TOKEN_EXPIRE_DAYS:-7}
+      - OPENAQ_API_KEY=${OPENAQ_API_KEY:-}
+      - OPENAQ_BASE_URL=${OPENAQ_BASE_URL:-https://api.openaq.org/v3}
+      - OPENAQ_RATE_LIMIT_PER_MINUTE=${OPENAQ_RATE_LIMIT_PER_MINUTE:-45}
+      - OPENAQ_RATE_LIMIT_PER_HOUR=${OPENAQ_RATE_LIMIT_PER_HOUR:-1700}
+      - OPENAQ_RATE_LIMIT_SAFETY_MARGIN=${OPENAQ_RATE_LIMIT_SAFETY_MARGIN:-3}
+      - OPENAQ_RATE_LIMIT_ENABLED=${OPENAQ_RATE_LIMIT_ENABLED:-true}
+      - OPENAQ_INDIA_DISCOVERY_INTERVAL_SECONDS=${OPENAQ_INDIA_DISCOVERY_INTERVAL_SECONDS:-21600}
+      - OPENAQ_INDIA_DISCOVERY_MAX_PAGES=${OPENAQ_INDIA_DISCOVERY_MAX_PAGES:-100}
+      - OPENAQ_INDIA_DISCOVERY_PAGE_SIZE=${OPENAQ_INDIA_DISCOVERY_PAGE_SIZE:-1000}
+      - OPENAQ_INDIA_INGEST_BATCH_SIZE=${OPENAQ_INDIA_INGEST_BATCH_SIZE:-20}
+      - OPENAQ_INDIA_INGEST_INTERVAL_SECONDS=${OPENAQ_INDIA_INGEST_INTERVAL_SECONDS:-300}
+      - OPENAQ_MAX_CONCURRENT_REQUESTS=${OPENAQ_MAX_CONCURRENT_REQUESTS:-4}
+      - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY:-}
+      - OPEN_METEO_BASE_URL=${OPEN_METEO_BASE_URL:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - NUGEN_API_KEY=${NUGEN_API_KEY:-}
+      - NUGEN_BASE_URL=${NUGEN_BASE_URL:-https://api.nugen.in}
+      - NUGEN_ALIGNED_MODEL_ID=${NUGEN_ALIGNED_MODEL_ID:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - SENTINEL_HUB_CLIENT_ID=${SENTINEL_HUB_CLIENT_ID:-}
+      - SENTINEL_HUB_CLIENT_SECRET=${SENTINEL_HUB_CLIENT_SECRET:-}
+      - NASA_FIRMS_MAP_KEY=${NASA_FIRMS_MAP_KEY:-}
+      - TRAFFIC_PROVIDER=${TRAFFIC_PROVIDER:-}
+      - TRAFFIC_CSV_PATH=${TRAFFIC_CSV_PATH:-}
+      - ENERGY_PROVIDER=${ENERGY_PROVIDER:-auto}
+      - ENERGY_API_KEY=${ENERGY_API_KEY:-}
+      - ENERGY_BASE_URL=${ENERGY_BASE_URL:-}
+      - ENERGY_CSV_PATH=${ENERGY_CSV_PATH:-}
+      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID:-}
+      - FIREBASE_CREDENTIALS_JSON=${FIREBASE_CREDENTIALS_JSON:-}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USERNAME=${SMTP_USERNAME:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_FROM_ADDRESS=${SMTP_FROM_ADDRESS:-}
+      - TWILIO_ENABLED=${TWILIO_ENABLED:-false}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-}
+      - TWILIO_FROM_NUMBER=${TWILIO_FROM_NUMBER:-}
+      - TWILIO_MESSAGING_SERVICE_SID=${TWILIO_MESSAGING_SERVICE_SID:-}
+      - TWILIO_VOICE_CALLER_ID=${TWILIO_VOICE_CALLER_ID:-}
+      - TWILIO_STATUS_CALLBACK_URL=${TWILIO_STATUS_CALLBACK_URL:-}
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - SEED_DEMO_USERS=${SEED_DEMO_USERS:-}
+      - DEMO_USER_PASSWORD=${DEMO_USER_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ./backend:/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN:-}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
+        BACKEND_URL: ${BACKEND_URL:-http://backend:8000}
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      - NEXT_PUBLIC_MAPBOX_TOKEN=${NEXT_PUBLIC_MAPBOX_TOKEN:-}
+      - NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL:-ws://localhost:8000}
+      - BACKEND_URL=${BACKEND_URL:-http://backend:8000}
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  redisdata:
+  

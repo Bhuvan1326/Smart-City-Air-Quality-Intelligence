@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.civic_governance import Municipality, WardOffice, WardRepresentative
+
+
+async def get_municipality(session: AsyncSession, city: str) -> Municipality | None:
+    result = await session.execute(
+        select(Municipality).where(
+            Municipality.city == city, Municipality.is_deleted.is_(False)
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_ward_office(
+    session: AsyncSession, city: str, ward_id: str
+) -> WardOffice | None:
+    result = await session.execute(
+        select(WardOffice).where(
+            WardOffice.city == city,
+            WardOffice.ward_id == ward_id,
+            WardOffice.is_deleted.is_(False),
+        )
+    )
+    return result.scalar_one_or_none()
+
+
+async def get_ward_representative(
+    session: AsyncSession, city: str, ward_id: str
+) -> WardRepresentative | None:
+    """Returns the current representative (term_end null or in the
+    future) if one is on file — never fabricated.
+    """
+    from datetime import UTC, date, datetime
+
+    result = await session.execute(
+        select(WardRepresentative).where(
+            WardRepresentative.city == city,
+            WardRepresentative.ward_id == ward_id,
+            WardRepresentative.is_deleted.is_(False),
+        )
+    )
+    candidates = result.scalars().all()
+    today = datetime.now(UTC).date()
+    current = [r for r in candidates if r.term_end is None or r.term_end >= today]
+    if current:
+        return max(current, key=lambda r: r.term_start or date.min)
+    return None
