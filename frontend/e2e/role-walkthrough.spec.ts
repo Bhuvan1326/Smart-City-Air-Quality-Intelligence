@@ -1,11 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/**
- * Four-role browser walkthrough (Week 2, C1).
- * STATUS: authored but NOT executed in the authoring sandbox (no browser could
- * be installed there). Treat as unverified until it has run in CI/staging.
- * Expectations mirror backend RequireAnalyst/RequireStaff (docs/week-1/rbac-permission-matrix.md).
- */
 const PASSWORD = process.env.E2E_DEMO_PASSWORD;
 const USERS = {
   admin: "admin@pune.gov.in",
@@ -25,7 +19,6 @@ async function login(page: Page, role: Role) {
   await page.waitForURL(/\/dashboard/);
 }
 
-// route -> roles allowed to STAY on it (everyone else must be moved away).
 const CASES: { path: string; stay: Role[]; leaves: RegExp }[] = [
   { path: "/dashboard/reports", stay: ["admin", "officer"], leaves: /\/dashboard\/reports/ },
   {
@@ -86,7 +79,6 @@ test("a previous user's access does not leak into the next session", async ({ pa
   await page.goto("/dashboard/reports");
   await expect(page).toHaveURL(/\/dashboard\/reports/);
 
-  // switch identity in the same browser context
   await page.context().clearCookies();
   await page.evaluate(() => {
     localStorage.clear();

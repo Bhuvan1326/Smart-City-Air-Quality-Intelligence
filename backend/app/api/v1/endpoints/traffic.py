@@ -41,7 +41,7 @@ def _traffic_level_for_hour(hour: int, day_of_week: int, offset: float = 0.0) ->
         base = 12.0
     else:
         base = 40.0
-    if day_of_week >= 5:  # weekend
+    if day_of_week >= 5:
         base *= 0.75
     return max(0.0, min(100.0, base + offset))
 

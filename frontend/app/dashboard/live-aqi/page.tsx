@@ -79,7 +79,6 @@ export default function LiveAQIPage() {
         </button>
       </div>
 
-      {/* Pune summary bar — current average, reporting-station count, highest observed */}
       {isPune && !isLoading && liveData && liveData.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="rounded-xl border border-border bg-card p-4 shadow-panel">
@@ -121,7 +120,6 @@ export default function LiveAQIPage() {
         </div>
       )}
 
-      {/* Station cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
         {isLoading
           ? Array.from({ length: 8 }).map((_, i) => <AQICardSkeleton key={i} />)
@@ -144,7 +142,6 @@ export default function LiveAQIPage() {
         }
       </div>
 
-      {/* Pollutant detail for selected station */}
       {reportingItems.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {(
@@ -167,7 +164,6 @@ export default function LiveAQIPage() {
         </div>
       )}
 
-      {/* History chart */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
           <h3 className="font-semibold">Historical Trend</h3>

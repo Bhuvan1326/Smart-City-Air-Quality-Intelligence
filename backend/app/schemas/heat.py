@@ -19,7 +19,7 @@ class HeatAssessmentResponse(BaseSchema):
     ward_id: str | None
 
     air_temperature_c: float | None
-    air_temperature_source_type: str  # "live" | "unavailable"
+    air_temperature_source_type: str
     air_temperature_provider: str | None
     air_temperature_observed_at: datetime | None
     apparent_temperature_c: float | None
@@ -28,7 +28,7 @@ class HeatAssessmentResponse(BaseSchema):
 
     vegetation_data_available: bool
     mean_ndvi: float | None
-    ndvi_source_type: str | None  # "satellite_observation" | None
+    ndvi_source_type: str | None
     ndvi_observed_date: date | None
 
     heat_risk: str | None
@@ -43,8 +43,8 @@ class HeatAssessmentResponse(BaseSchema):
 
 
 class HeatHourlyPoint(BaseSchema):
-    hour: str  # "2026-09-09T14:00"
-    hour_label: str  # "2 PM"
+    hour: str
+    hour_label: str
     temperature_c: float
     apparent_temperature_c: float | None
     relative_humidity_pct: float | None
@@ -58,8 +58,8 @@ class HeatHourlyResponse(BaseSchema):
 
 
 class HeatForecastDay(BaseSchema):
-    date: str  # "2026-09-09"
-    date_label: str  # "Tue Sep 09"
+    date: str
+    date_label: str
     max_temperature_c: float
     apparent_temperature_max_c: float | None
     mean_humidity_pct: float | None
@@ -74,7 +74,7 @@ class HeatForecastResponse(BaseSchema):
 
 class WardHeatAssessment(BaseSchema):
     ward_id: str
-    bbox: list[float]  # [min_lon, min_lat, max_lon, max_lat]
+    bbox: list[float]
     center_lat: float
     center_lon: float
     temperature_c: float | None
@@ -90,7 +90,7 @@ class WardHeatResponse(BaseSchema):
 
 class HeatHistoryPoint(BaseSchema):
     recorded_at: datetime
-    date_label: str  # "Sep 09"
+    date_label: str
     air_temperature_c: float
     heat_index_c: float | None
     relative_humidity_pct: float | None

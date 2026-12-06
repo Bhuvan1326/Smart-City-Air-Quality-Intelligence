@@ -83,7 +83,6 @@ def test_backtest_model_pairs_each_hour_with_the_next():
 
     y_true, y_pred = model_evaluation._backtest_model(registry, series)
 
-    # one fewer pair than points, since the last hour has no "next" to compare to
     assert len(y_true) == len(series) - 1
     assert len(y_pred) == len(y_true)
     assert all(isinstance(v, float) for v in y_true)
@@ -93,11 +92,10 @@ def test_backtest_model_pairs_each_hour_with_the_next():
 def test_backtest_model_skips_hours_with_missing_aqi():
     registry = model_evaluation._statistical_only_registry()
     series = _make_series(6)
-    series[2]["avg_aqi"] = None  # a gap in the real hourly data
+    series[2]["avg_aqi"] = None
 
     y_true, _y_pred = model_evaluation._backtest_model(registry, series)
 
-    # pairs (1,2) and (2,3) are both skipped because one side is None
     assert len(y_true) == len(series) - 1 - 2
 
 
@@ -193,6 +191,4 @@ async def test_evaluate_model_versions_skips_version_with_unloadable_artifact():
             session, "Pune", target="aqi"
         )
 
-    # the artifact file doesn't exist, so this version is skipped rather than
-    # crashing the whole evaluation
     assert records == []

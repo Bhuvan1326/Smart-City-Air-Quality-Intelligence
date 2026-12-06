@@ -31,7 +31,6 @@ export default function SettingsPage() {
         <p className="text-sm text-muted-foreground">Platform preferences and account details</p>
       </div>
 
-      {/* Account */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center gap-2 mb-4">
           <User className="w-4 h-4 text-muted-foreground" />
@@ -53,7 +52,6 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* City preference */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center gap-2 mb-4">
           <Globe className="w-4 h-4 text-muted-foreground" />
@@ -76,7 +74,6 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Appearance */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center gap-2 mb-4">
           <Moon className="w-4 h-4 text-muted-foreground" />
@@ -98,7 +95,6 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* API info */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center gap-2 mb-4">
           <Shield className="w-4 h-4 text-muted-foreground" />
@@ -119,7 +115,6 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Sign out */}
       <div className="rounded-xl border border-destructive/30 bg-card p-5">
         <div className="flex items-center gap-2 mb-1">
           <LogOut className="w-4 h-4 text-destructive" />

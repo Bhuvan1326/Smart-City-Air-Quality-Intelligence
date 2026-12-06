@@ -38,9 +38,6 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-// Same fallback centers used elsewhere in this app (e.g. the Population
-// Exposure map) for cities that have no plottable zones yet, so the map
-// still opens somewhere sensible instead of the middle of the ocean.
 const CITY_CENTERS: Record<string, [number, number]> = {
   Pune: [73.8567, 18.5204],
 };
@@ -52,9 +49,6 @@ const DEVIATION_STYLE: Record<DeviationLevel, string> = {
   significant: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
 };
 
-// Literal hex per deviation level for the map markers (mirrors the same
-// "Tailwind class for DOM, hex for canvas/Mapbox" split lib/utils.ts uses
-// for AQI categories).
 const DEVIATION_HEX: Record<DeviationLevel, string> = {
   normal: "#3a9169",
   moderate: "#c69433",
@@ -74,15 +68,12 @@ function fmtNum(n: number | null, digits = 0): string {
   return n.toFixed(digits);
 }
 
-/** Average of the non-null values in `values`, or null if none are present.
- * Never silently treats a missing reading as zero. */
 function average(values: (number | null)[]): number | null {
   const present = values.filter((v): v is number => v != null);
   if (present.length === 0) return null;
   return present.reduce((a, b) => a + b, 0) / present.length;
 }
 
-// ─── Map ─────────────────────────────────────────────────────────────────
 
 function IndustrialZoneMap({
   zones,
@@ -108,7 +99,6 @@ function IndustrialZoneMap({
     [zones]
   );
 
-  // ── Map setup ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (!mapContainer.current) return;
     if (!mapboxToken) {
@@ -136,7 +126,6 @@ function IndustrialZoneMap({
           try {
             map.remove();
           } catch {
-            // already torn down / style never finished loading — fine.
           }
           return;
         }
@@ -164,15 +153,12 @@ function IndustrialZoneMap({
       try {
         mapRef.current?.remove();
       } catch {
-        // fine — map may already be torn down.
       }
       mapRef.current = null;
       setMapLoaded(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapboxToken, center[0], center[1]]);
 
-  // ── Draw / refresh markers whenever the zones or selection change ──────
   useEffect(() => {
     if (!mapLoaded || !mapRef.current) return;
 
@@ -312,7 +298,6 @@ function IndustrialZoneMap({
   );
 }
 
-// ─── Page ────────────────────────────────────────────────────────────────
 
 export default function IndustrialPollutionPage() {
   const { selectedCity } = useCityStore();
@@ -324,8 +309,6 @@ export default function IndustrialPollutionPage() {
     refetchInterval: 120_000,
   });
 
-  // Selection can go stale after a refetch removes a zone (e.g. a source
-  // deactivated between polls) — drop it rather than pointing at nothing.
   useEffect(() => {
     if (selectedId && data && !data.zones.some((z) => z.source_id === selectedId)) {
       setSelectedId(null);
@@ -409,7 +392,6 @@ export default function IndustrialPollutionPage() {
 
       {!isLoading && !isError && zones.length > 0 && (
         <>
-          {/* KPIs */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             <div className="rounded-xl border border-border bg-card p-4 text-center">
               <Factory className="w-4 h-4 mx-auto mb-1 text-primary" />
@@ -443,7 +425,6 @@ export default function IndustrialPollutionPage() {
             </div>
           </div>
 
-          {/* Map */}
           <IndustrialZoneMap
             zones={zones}
             center={mapCenter}
@@ -452,7 +433,6 @@ export default function IndustrialPollutionPage() {
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Facility / Source Ranking */}
             <div className="rounded-xl border border-border bg-card overflow-hidden">
               <div className="p-4 border-b border-border">
                 <h3 className="font-semibold text-sm flex items-center gap-1.5">
@@ -510,7 +490,6 @@ export default function IndustrialPollutionPage() {
               </div>
             </div>
 
-            {/* Source Attribution */}
             <div className="rounded-xl border border-border bg-card overflow-hidden">
               <div className="p-4 border-b border-border">
                 <h3 className="font-semibold text-sm flex items-center gap-1.5">
@@ -560,7 +539,6 @@ export default function IndustrialPollutionPage() {
             </div>
           </div>
 
-          {/* Pollution Trends: current vs historical baseline per site */}
           {trendData.length > 0 && (
             <div className="rounded-xl border border-border bg-card p-5">
               <h3 className="font-semibold mb-1 text-sm flex items-center gap-1.5">
@@ -583,7 +561,6 @@ export default function IndustrialPollutionPage() {
             </div>
           )}
 
-          {/* Zone detail cards */}
           <div className="space-y-4">
             <h3 className="font-semibold text-sm">Site Detail</h3>
             {zones.map((zone) => {

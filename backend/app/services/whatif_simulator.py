@@ -38,19 +38,13 @@ class SimulationResult:
     reasoning: str
     dispersion_map: list[dict]
     impact_score: float = (
-        0.0  # 0-100 composite: magnitude of benefit, weighted by confidence
+        0.0
     )
     confidence_interval_lower: float = 0.0
     confidence_interval_upper: float = 0.0
     secondary_effects: list[dict] = field(
         default_factory=list
-    )  # e.g. traffic-diversion side effects on neighboring wards
-    # False when the simulation could not be grounded in a real current
-    # observation (Pune: none of the six authoritative PUNE_LIVE_* stations
-    # currently have a live/recent reading) — the simulator must never
-    # silently fall back to a synthetic/demo baseline_aqi in this case, so
-    # every other numeric field above is zeroed out and `reasoning` explains
-    # why (requirement 2 / requirement 9).
+    )
     data_available: bool = True
     data_unavailable_reason: str | None = None
 
@@ -113,14 +107,14 @@ class WhatIfSimulator:
             "diverts_traffic": True,
         },
         "weather_shift": {
-            "target_source": "vehicular",  # unused for this scenario type; kept for schema consistency
+            "target_source": "vehicular",
             "reduction_pct": 0.0,
             "time_to_effect_hours": 1,
             "description": "Simulated change in wind speed/direction",
             "is_weather_scenario": True,
         },
         "policy_bundle": {
-            "target_source": "vehicular",  # unused; policy_bundle applies custom_reductions across categories
+            "target_source": "vehicular",
             "reduction_pct": 0.0,
             "time_to_effect_hours": 4,
             "description": "Combined multi-lever policy package",
@@ -156,13 +150,6 @@ class WhatIfSimulator:
 
         is_pune = city.strip().lower() == "pune"
         if is_pune:
-            # Pune's current AQI must come exclusively from the six
-            # authoritative PUNE_LIVE_* stations — never from the legacy
-            # PUNE_001..PUNE_008 ward fixtures, which a bare
-            # `s.city = 'Pune'` query would otherwise blend in (requirement
-            # 1/2). If none of the authoritative stations currently have a
-            # live/recent reading, the simulation is not run against a
-            # fabricated baseline — it returns a clear unavailable result.
             current = await get_current_pune_aqi(self.session, ward_id=ward_id)
             if not current.available:
                 return SimulationResult(
@@ -189,8 +176,6 @@ class WhatIfSimulator:
                 current.wards if current.wards else ([ward_id] if ward_id else [])
             )
         else:
-            # Non-Pune cities have no legacy/live station split — unchanged
-            # existing behavior.
             where = "AND s.ward_id = :ward" if ward_id else ""
             result = await self.session.execute(
                 text(
@@ -216,12 +201,6 @@ class WhatIfSimulator:
                 else (["W01"] if not ward_id else [ward_id])
             )
 
-        # Get current source attribution — pollution_attributions has its
-        # own ward_id column (no join/alias, unlike the aqi_readings query
-        # above), so it needs its own WHERE fragment rather than reusing
-        # `where` (which was previously reused as-is here despite
-        # referencing alias "s" that doesn't exist in this query — a
-        # pre-existing bug that broke every ward-scoped simulation).
         attr_where = "AND ward_id = :ward" if ward_id else ""
         attr_result = await self.session.execute(
             text(
@@ -244,7 +223,6 @@ class WhatIfSimulator:
         }
         target_contribution = source_pct.get(target_source, 20) / 100
 
-        # ── Policy bundle: apply several source-category reductions at once ──
         if params.get("is_policy_bundle"):
             reductions = custom_reductions or {
                 "vehicular": 0.25,
@@ -267,13 +245,12 @@ class WhatIfSimulator:
             )
             reduction_pct = sum(reductions.values()) / max(
                 len(reductions), 1
-            )  # for confidence calc below
+            )
             bundle_reasoning = (
                 f"Policy bundle applying: {', '.join(per_lever_notes)}. "
                 f"Combined expected AQI change: {aqi_delta:+.1f} (from {baseline_aqi:.0f} to {simulated_aqi:.0f})."
             )
 
-        # ── Weather scenario: re-run cross-ward dispersion under a hypothetical wind speed ──
         elif params.get("is_weather_scenario"):
             hypothetical_wind = (
                 weather_wind_speed_mps if weather_wind_speed_mps is not None else 6.0
@@ -304,18 +281,12 @@ class WhatIfSimulator:
             baseline_stability = classify_stability(current_wind_speed, current_hour)
             scenario_stability = classify_stability(hypothetical_wind, current_hour)
 
-            # Higher wind speed -> more dilution -> lower AQI at a receptor
-            # dominated by transported (rather than locally-emitted) pollution.
-            # Modelled as inversely proportional to wind speed change, which
-            # is the correct first-order Gaussian plume behaviour (concentration
-            # scales as 1/u — see gaussian_plume_concentration in
-            # app.services.dispersion).
             dilution_ratio = current_wind_speed / max(hypothetical_wind, 0.5)
-            transportable_fraction = 0.35  # fraction of AQI assumed attributable to transported (non-local) sources
+            transportable_fraction = 0.35
             aqi_delta = baseline_aqi * transportable_fraction * (dilution_ratio - 1)
             simulated_aqi = max(10.0, baseline_aqi + aqi_delta)
             pm25_delta = baseline_pm25 * transportable_fraction * (dilution_ratio - 1)
-            co2_impact = 0.0  # wind is not an emissions lever — no direct CO2 effect
+            co2_impact = 0.0
             bundle_reasoning = (
                 f"Wind speed scenario: {current_wind_speed:.1f} m/s from {wind_direction:.0f}° "
                 f"(stability {baseline_stability.value}) -> {hypothetical_wind:.1f} m/s "
@@ -325,14 +296,12 @@ class WhatIfSimulator:
                 f"Expected AQI change: {aqi_delta:+.1f} (from {baseline_aqi:.0f} to {simulated_aqi:.0f})."
             )
         else:
-            # ── Calculate AQI delta (standard single-source scenarios) ──
             aqi_delta = -(baseline_aqi * target_contribution * reduction_pct)
             simulated_aqi = max(10.0, baseline_aqi + aqi_delta)
             pm25_delta = -(baseline_pm25 * target_contribution * reduction_pct)
             co2_impact = self._estimate_co2_impact(target_source, reduction_pct)
             bundle_reasoning = None
 
-        # Gaussian plume for spatial dispersion map
         primary_ward = ward_id or (affected_wards[0] if affected_wards else "W01")
         dispersion_map = self._gaussian_dispersion_map(
             ward_id=primary_ward,
@@ -342,20 +311,13 @@ class WhatIfSimulator:
 
         confidence = 0.72 if attr_row else 0.50
         if params.get("is_weather_scenario"):
-            # Dispersion-driven scenarios inherit the same stability-class
-            # confidence penalty used by the real forecast dispersion model
-            # (see app.services.dispersion) rather than the flat attribution-based value.
             confidence = max(0.4, confidence - 0.05)
 
-        # ── Traffic diversion side-effect: nearest neighboring ward absorbs
-        # some of the diverted traffic and sees a partial, opposite-sign AQI
-        # shift. This is the "traffic diversion" mechanic — distinct from a
-        # plain reduction scenario, which has no secondary ward impact.
         secondary_effects: list[dict] = []
         if params.get("diverts_traffic"):
             neighbor_ward = self._nearest_ward(primary_ward)
             if neighbor_ward:
-                diversion_fraction = 0.30  # fraction of the removed traffic assumed to reroute through the nearest ward
+                diversion_fraction = 0.30
                 diverted_delta = round(abs(aqi_delta) * diversion_fraction, 1)
                 secondary_effects.append(
                     {
@@ -366,15 +328,9 @@ class WhatIfSimulator:
                     }
                 )
 
-        # ── Impact score: 0-100, combining benefit magnitude (relative to
-        # baseline) with how much we trust the estimate — a large predicted
-        # improvement from a low-confidence scenario scores lower than a
-        # modest improvement we're confident about.
         relative_benefit = min(1.0, abs(aqi_delta) / max(baseline_aqi, 1.0))
         impact_score = round(min(100.0, relative_benefit * 100 * confidence * 1.4), 1)
 
-        # ── Confidence interval: widen proportionally to (1 - confidence),
-        # consistent with how the forecast task derives its margin.
         margin = abs(aqi_delta) * (1 - confidence) * 1.5
         ci_lower = round(simulated_aqi - margin, 1)
         ci_upper = round(simulated_aqi + margin, 1)
@@ -460,18 +416,16 @@ class WhatIfSimulator:
 
         meta = PUNE_WARD_BOUNDARIES.get(ward_id, {"center": [73.85, 18.52]})
         cx, cy = meta["center"]
-        wind_dir_rad = math.radians(225)  # SW prevailing wind in Pune
+        wind_dir_rad = math.radians(225)
         points = []
 
         for di in range(-3, 4):
             for dj in range(-3, 4):
                 lon = cx + di * 0.01
                 lat = cy + dj * 0.01
-                # Gaussian decay from source
                 dist = math.sqrt((di * 0.01) ** 2 + (dj * 0.01) ** 2)
                 sigma = 0.02
                 gaussian = math.exp(-(dist**2) / (2 * sigma**2))
-                # Wind alignment factor
                 vec_x, vec_y = di * 0.01, dj * 0.01
                 wind_x = math.cos(wind_dir_rad)
                 wind_y = math.sin(wind_dir_rad)

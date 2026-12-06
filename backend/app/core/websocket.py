@@ -9,7 +9,6 @@ from app.core.logging import logger
 
 class ConnectionManager:
     def __init__(self) -> None:
-        # city -> list of websockets
         self._connections: dict[str, list[WebSocket]] = {}
 
     async def connect(self, websocket: WebSocket, city: str) -> None:

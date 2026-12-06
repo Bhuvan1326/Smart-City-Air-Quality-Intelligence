@@ -60,7 +60,6 @@ def test_match_station_rejects_name_match_far_from_expected_location():
             "id": 999,
             "name": "Hadapsar",
             "owner": {"name": "IITM"},
-            # ~500km away — well outside the sanity radius.
             "coordinates": {"latitude": 23.0, "longitude": 73.9259},
         }
     ]
@@ -94,14 +93,12 @@ def test_match_station_never_picks_nearest_when_name_disagrees():
     assert pune_stations.match_station(candidates, HADAPSAR_SPEC) is None
 
 
-# ─── ingestion: one station at a time ───────────────────────────────────
 
 
 @pytest.mark.asyncio
 async def test_ingest_one_pune_station_resolves_and_inserts_first_time():
     session = make_db_session()
 
-    # No existing station row.
     lookup_result = MagicMock()
     lookup_result.scalar_one_or_none.return_value = None
     latest_result = MagicMock()
@@ -150,7 +147,7 @@ async def test_ingest_one_pune_station_resolves_and_inserts_first_time():
         outcome = await aqi_ingestion._ingest_one_pune_station(session, HADAPSAR_SPEC)
 
     assert outcome == "inserted"
-    session.add.assert_called()  # station row + reading row
+    session.add.assert_called()
 
 
 @pytest.mark.asyncio
@@ -371,7 +368,7 @@ async def test_ingest_one_pune_station_skips_duplicate_observation():
     lookup_result = MagicMock()
     lookup_result.scalar_one_or_none.return_value = existing_station
     latest_result = MagicMock()
-    latest_result.scalar_one_or_none.return_value = now  # same timestamp as new obs
+    latest_result.scalar_one_or_none.return_value = now
     update_result = MagicMock()
     session.execute = AsyncMock(
         side_effect=[lookup_result, latest_result, update_result]
@@ -646,7 +643,6 @@ async def test_fetch_pune_live_stations_async_skips_when_lock_held():
     assert summary == {"_skipped": "already_running"}
 
 
-# ─── endpoint: GET /aqi/live?city=Pune ──────────────────────────────────
 
 
 async def _create_pune_live_station(
@@ -777,9 +773,6 @@ async def test_duplicate_openaq_location_conflict_does_not_poison_other_stations
     await _create_pune_live_station(db_session, HADAPSAR_SPEC, openaq_location_id=777)
     await db_session.commit()
 
-    # Nigdi's OpenAQ search "coincidentally" returns the exact same
-    # location id already claimed by Hadapsar — a real OpenAQ data
-    # inconsistency this must survive gracefully rather than crash on.
     nigdi_spec = next(
         s
         for s in pune_stations.REQUIRED_STATIONS
@@ -824,10 +817,6 @@ async def test_duplicate_openaq_location_conflict_does_not_poison_other_stations
             new=AsyncMock(return_value=hadapsar_live),
         ),
     ):
-        # Mirrors _fetch_pune_live_stations_async's actual per-station
-        # commit/rollback boundary (see that function's docstring/comment
-        # for why this matters — a shared uncommitted transaction across
-        # stations was the original form of this bug).
         hadapsar_outcome = await aqi_ingestion._ingest_one_pune_station(
             db_session, HADAPSAR_SPEC
         )
@@ -838,8 +827,6 @@ async def test_duplicate_openaq_location_conflict_does_not_poison_other_stations
         )
         await db_session.commit()
 
-        # Session must still be usable after the conflict — prove it by
-        # successfully ingesting a third station in the same session.
         dhankawadi_spec = next(
             s
             for s in pune_stations.REQUIRED_STATIONS
@@ -960,8 +947,6 @@ async def test_fetch_pune_live_stations_async_full_cycle_survives_one_conflict(
         ]
 
     def fake_match(candidates, spec):
-        # Force every spec to "match" the colliding candidate, regardless
-        # of name, so the conflict is guaranteed rather than probabilistic.
         return candidates[0] if candidates else None
 
     async def fake_fetch_reading(location_id, name):
@@ -1061,13 +1046,6 @@ async def test_pune_live_never_returns_synthetic_reading(
     hadapsar = next(
         item for item in data if item["station_code"] == "PUNE_LIVE_HADAPSAR"
     )
-    # get_latest_by_station has no synthetic-exclusion of its own (it's a
-    # "most recent row regardless of flag" lookup used across many
-    # features) — the six-station live view relies on the ingestion
-    # pipeline (fetch_live_aqi_pune_stations) never writing a synthetic
-    # row in the first place. This assertion documents that contract: if
-    # one ever slipped in, data_source must still say so rather than
-    # silently rendering it as "openaq".
     if hadapsar["reading"] is not None:
         assert hadapsar["data_source"] != "openaq"
 

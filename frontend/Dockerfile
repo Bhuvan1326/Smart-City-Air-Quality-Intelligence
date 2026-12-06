@@ -9,8 +9,6 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# NEXT_PUBLIC_* variables are inlined into the client bundle at build time,
-# not read at container runtime - they must arrive as build ARGs here.
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_MAPBOX_TOKEN
 ARG NEXT_PUBLIC_WS_URL

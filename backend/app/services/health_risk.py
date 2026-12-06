@@ -18,10 +18,6 @@ class RiskLevel(str, Enum):
     VERY_HIGH = "very_high"
 
 
-# (upper_bound_inclusive, RiskLevel) breakpoints per pollutant, in the same
-# unit the sensors report in (µg/m³, mg/m³ for CO). Sourced from CPCB
-# 24-hour "unhealthy" style breakpoints, the same convention used for the
-# alert thresholds feature.
 _POLLUTANT_BREAKPOINTS: dict[str, list[tuple[float, RiskLevel]]] = {
     "pm25": [
         (30, RiskLevel.LOW),
@@ -141,7 +137,7 @@ class HealthRiskAssessment:
     precautions: list[str]
     sensitive_group_note: str
     generated_at: datetime
-    is_estimate: bool  # True if derived from partial/missing pollutant data
+    is_estimate: bool
 
 
 _UNITS = {

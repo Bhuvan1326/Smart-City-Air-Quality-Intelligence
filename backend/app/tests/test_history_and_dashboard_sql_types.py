@@ -86,8 +86,6 @@ class TestHistoryIntervalCastRealPostgres:
         await _add_reading(db_session, station, aqi=80, hours_ago=1)
 
         repo = AQIReadingRepository(db_session)
-        # Must not raise — this is the exact code path that previously
-        # raised asyncpg.exceptions.DataError.
         rows = await repo.get_history(
             station.id,
             datetime.now(UTC) - timedelta(hours=48),
@@ -163,9 +161,6 @@ class TestDashboardOverviewArithmeticRealPostgres:
         await _add_reading(db_session, station, aqi=90, hours_ago=24)
 
         repo = AQIReadingRepository(db_session)
-        # Exact call the dashboard overview endpoint makes: hours_ago=24,
-        # default window_hours=1.0 -> half_window=0.5, previously
-        # triggered "operator is not unique: unknown + unknown".
         result = await repo.get_city_average_aqi_around(station.city, hours_ago=24)
         assert result is None or isinstance(result, float)
 

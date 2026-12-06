@@ -94,7 +94,6 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
 
   useEffect(() => {
     onMobileClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   useEffect(() => {
@@ -127,10 +126,6 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
           collapsed && "lg:w-[4.5rem]",
         )}
       >
-        {/* Atmospheric backdrop -- a soft urban-air tint plus a faint wash of
-            the same skyline image used on the main canvas, fading quickly
-            into the flat card colour so nothing behind the nav ever competes
-            with text legibility. */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
@@ -240,12 +235,6 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
               })}
             </ul>
 
-            {/* Environmental promo card -- sits below Administration, inside
-              the nav's own scroll region so it can never push Collapse out
-              of view. Built from the app's own colour tokens (rather than a
-              photo) so it reads as part of the sidebar, not a pasted-in
-              advertisement. Hidden when collapsed: the rail is too narrow
-              for it. */}
             <Link
               href="/dashboard/about"
               className={cn(
@@ -276,9 +265,6 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
             </Link>
           </nav>
 
-          {/* Subtle status footer -- fills the flexible space above Collapse
-            instead of leaving it visually empty, without competing for
-            attention with navigation. */}
           <div
             className={cn(
               "shrink-0 px-4 py-3 text-[11px] text-muted-foreground",

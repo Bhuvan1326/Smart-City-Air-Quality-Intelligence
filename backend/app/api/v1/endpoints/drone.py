@@ -12,10 +12,6 @@ from app.schemas.base import APIResponse
 from app.schemas.drone import DroneFlightPlanRequest, DroneFlightPlanResponse
 from app.services.drone_planner import DronePlanner
 
-# Enforcement tooling: admin / pollution officer / field inspector only
-# (RequireStaff is the all-staff gate despite its name).
-# (Previously any authenticated user — including citizens — could create and
-# read flight plans; Week 1 security audit.)
 router = APIRouter(prefix="/drone", tags=["Drone Inspection Planning"])
 
 

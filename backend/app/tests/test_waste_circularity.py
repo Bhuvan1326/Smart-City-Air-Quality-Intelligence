@@ -49,7 +49,6 @@ def test_partial_recovery_data_still_computes_score_with_collection_efficiency()
         today=date(2026, 8, 25),
         collection_efficiency_pct=75.0,
         recycling_pct=15.0,
-        # composting_pct not on file
     )
     assert result.recovery_rate_pct == 15.0
     assert result.recovery_rate_includes_composting is False

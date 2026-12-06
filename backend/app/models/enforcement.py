@@ -142,7 +142,6 @@ class CitizenAlert(BaseModel):
     )
     delivery_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     ai_generated: Mapped[bool] = mapped_column(default=True, nullable=False)
-    # Added by migration 010_alert_engine — kept in sync with that migration.
     alert_type: Mapped[str] = mapped_column(
         String(30), nullable=False, default="current_threshold"
     )

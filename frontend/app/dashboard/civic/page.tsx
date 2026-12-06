@@ -41,9 +41,6 @@ const STATUS_COLOR: Record<string, string> = {
   closed: "#16a34a",
 };
 
-// "resolved"/"verification_pending"/"verified"/"reopened" are reached via
-// the dedicated /resolve and /citizen-verify endpoints, never this generic
-// status PATCH — the backend rejects a direct PATCH to those statuses.
 const NEXT_STATUS_OPTIONS: Record<string, CivicIssueStatus[]> = {
   submitted: ["triaged", "assigned"],
   triaged: ["assigned", "escalated"],
@@ -83,8 +80,6 @@ export default function CivicIssuePage() {
   const [statusFilter, setStatusFilter] = useState<CivicIssueStatus | "">("");
   const isCitizen = user?.role === "citizen";
   const reportCity = isCitizen && user?.city ? user.city : selectedCity;
-  // Citizens only ever receive their own reports (enforced server-side); this
-  // flag is kept so officers/admins are unaffected and the query key is stable.
   const onlyMine = isCitizen;
 
   useEffect(() => {
@@ -238,7 +233,6 @@ export default function CivicIssuePage() {
               )}
             </div>
             {photoDataUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
               <img src={photoDataUrl} alt="Issue preview" className="mt-2 h-24 rounded-lg object-cover" />
             )}
           </div>
@@ -310,8 +304,6 @@ export default function CivicIssuePage() {
 
       <div className="flex items-center gap-2 flex-wrap">
         {isCitizen && (
-          // The API only ever returns a citizen's own reports (server-side
-          // privacy rule), so there is no "All Reports" view to toggle to.
           <span className="mr-2 rounded-lg bg-primary px-3 py-1 text-xs font-medium text-primary-foreground">
             My Reports
           </span>

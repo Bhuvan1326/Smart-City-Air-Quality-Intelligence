@@ -78,17 +78,13 @@ class CivicIssueStatus(str, Enum):
 
 
 class WardAssignmentMethod(str, Enum):
-    # Real PostGIS ST_Contains against an admin-entered
-    # app.models.civic_governance.WardBoundary polygon.
     POINT_IN_POLYGON = "point_in_polygon"
-    # Falls back to app.gis.operations.GISService.point_in_ward
-    # (nearest-ward-centroid distance) when no polygon covers the point.
     NEAREST_WARD_CENTROID_APPROXIMATE = "nearest_ward_centroid_approximate"
     UNAVAILABLE = "unavailable"
 
 
 class ClassificationSource(str, Enum):
-    CITIZEN_REPORTED = "citizen_reported"  # no photo, or AI unavailable
+    CITIZEN_REPORTED = "citizen_reported"
     AI_SUGGESTED_CITIZEN_CONFIRMED = "ai_suggested_citizen_confirmed"
     AI_SUGGESTED_CITIZEN_OVERRIDDEN = "ai_suggested_citizen_overridden"
 
@@ -170,7 +166,6 @@ class CivicIssue(BaseModel):
     )
     is_overdue: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    # --- Resolution proof (see app/api/v1/endpoints/civic.py POST /resolve) ---
     resolution_photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     resolution_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     work_order_reference: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -181,7 +176,6 @@ class CivicIssue(BaseModel):
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
 
-    # --- AI before/after verification — never absolute certainty ---
     ai_verification_result: Mapped[str | None] = mapped_column(
         String(30), nullable=True
     )
@@ -190,7 +184,6 @@ class CivicIssue(BaseModel):
     )
     ai_verification_reasoning: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    # --- Citizen confirmation ---
     citizen_verified: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     citizen_verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -198,7 +191,6 @@ class CivicIssue(BaseModel):
     citizen_verification_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     reopen_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
-    # --- Duplicate/recurring clustering ---
     cluster_id: Mapped[UUIDType | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("civic_issue_clusters.id"), nullable=True
     )

@@ -37,9 +37,9 @@ class PredictionResult:
     confidence_upper: int
     feature_importance: dict[str, float]
     model_version: str
-    is_ml_model: bool  # False = fallback statistical model
-    source: str = SOURCE_STATISTICAL  # see app.ml.provenance.ALLOWED_SOURCES
-    model_metadata: dict | None = None  # sidecar of the exact artifact used
+    is_ml_model: bool
+    source: str = SOURCE_STATISTICAL
+    model_metadata: dict | None = None
 
 
 def _read_sidecar(model_path: str) -> dict | None:
@@ -59,9 +59,6 @@ class ModelRegistry:
     """Manages versioned XGBoost models on disk."""
 
     def __init__(self, registry_path: str | None = None) -> None:
-        # Explicit path (e.g. a pytest tmp_path) takes priority over the
-        # configured default, so tests never need to write into the real
-        # model registry or mutate global settings to stay isolated.
         self._registry_path = registry_path or settings.MODEL_REGISTRY_PATH
         os.makedirs(self._registry_path, exist_ok=True)
         self._active_model = None
@@ -103,8 +100,6 @@ class ModelRegistry:
                     path=f,
                     version=f"xgb-{ts}",
                     trained_at=ts,
-                    # Single chronological holdout from the sidecar (None for
-                    # artifacts trained before sidecars existed). NOT walk-forward.
                     mae=holdout.get("mae"),
                     rmse=holdout.get("rmse"),
                     feature_names=side.get("feature_names")
@@ -139,8 +134,6 @@ class ModelRegistry:
         Uses ML model if available, falls back to statistical diurnal model.
         """
         target_hour = (hour + hours_ahead) % 24
-        # M4: hour/dow fed to the model (legacy = target hour; aligned = the
-        # observation's own time, as in training). Flag-controlled, default off.
         feature_hour, feature_dow = feature_time_parts(
             hour,
             day_of_week,
@@ -168,12 +161,9 @@ class ModelRegistry:
             try:
                 pred = float(self._active_model.predict(features)[0])
                 aqi_forecast = max(10, int(pred))
-                # XGBoost doesn't produce intervals natively; use residual std as proxy
                 confidence = max(0.60, 0.92 - hours_ahead * 0.005)
                 margin = int(aqi_forecast * (1 - confidence) * 1.2)
 
-                # Feature importance is optional: failing to read it must not
-                # discard a successful prediction (previously it did).
                 fi: dict[str, float] = {}
                 try:
                     booster = self._active_model.get_booster()
@@ -195,7 +185,7 @@ class ModelRegistry:
                         if k.replace("f", "").isdigit()
                         and int(k.replace("f", "")) < len(feat_names)
                     }
-                except Exception as e:  # noqa: BLE001
+                except Exception as e:
                     logger.info("ml.feature_importance_unavailable", error=str(e))
 
                 return PredictionResult(
@@ -213,7 +203,6 @@ class ModelRegistry:
             except Exception as e:
                 logger.warning("ml.predict_failed", error=str(e))
 
-        # Statistical fallback
         return self._statistical_predict(
             current_aqi, target_hour, day_of_week, is_industrial_ward, hours_ahead
         )
@@ -258,7 +247,6 @@ class ModelRegistry:
         )
 
 
-# Module-level singleton
 _registry: ModelRegistry | None = None
 
 

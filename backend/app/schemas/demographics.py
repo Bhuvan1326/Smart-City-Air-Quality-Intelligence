@@ -65,11 +65,6 @@ class WardDemographicsResponse(BaseSchema):
 
 class ExposureScoreResponse(BaseSchema):
     ward_id: str
-    # Representative monitoring station for this ward (the one whose
-    # reading the scores below are derived from). Nullable because a ward
-    # can theoretically appear without a resolvable station coordinate,
-    # in which case the frontend map skips plotting it rather than
-    # guessing a location.
     station_id: str | None
     station_name: str | None
     latitude: float | None

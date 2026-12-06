@@ -36,10 +36,6 @@ from app.services.data_freshness import classify_freshness
 from app.services.traffic_provider import get_traffic_reading
 from app.utils.geo import haversine_km
 
-# Simplified, documented congestion adjustment applied to the base
-# per-km emission factor: low-speed/stop-start driving in heavier traffic
-# burns more fuel per km than free-flowing traffic. This is a coarse
-# heuristic (not a physically calibrated model) — always labeled ESTIMATED.
 _CONGESTION_CO2_MULTIPLIER = {
     "low": 1.0,
     "moderate": 1.1,

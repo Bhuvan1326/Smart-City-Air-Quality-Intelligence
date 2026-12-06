@@ -49,8 +49,6 @@ export default function OperationsPage() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  // Citizens must not be able to reach Enforcement or Officer Desk, even by
-  // typing the URL directly — see requirement 6 (Citizen Access Control).
   useModuleAccessGuard("operations", activeModule, "civic");
   const visibleModules = filterModulesForRole("operations", MODULES, user?.role);
 

@@ -10,7 +10,7 @@ def test_vehicular_dominant_source_recommends_traffic_actions():
     )
     targets = {a.target_source for a in rec.recommended_actions}
     assert "vehicular" in targets
-    assert "construction" not in targets  # below threshold, correctly excluded
+    assert "construction" not in targets
 
 
 def test_construction_dominant_source_recommends_dust_suppression():
@@ -23,7 +23,6 @@ def test_multiple_sources_ranked_by_contribution_share():
     rec = generate_recommendation(
         aqi=200, pm25=110, vehicular_pct=25, industrial_pct=50
     )
-    # Industrial (50%) contributes more than vehicular (25%) — its action should come first.
     assert rec.recommended_actions[0].target_source == "industrial"
 
 

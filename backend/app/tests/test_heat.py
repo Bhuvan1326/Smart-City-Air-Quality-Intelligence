@@ -62,7 +62,6 @@ def _make_fail_mock():
     return mock_cm
 
 
-# ─── /heat/current ───────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -93,7 +92,6 @@ async def test_heat_current_unavailable_when_weather_fails(
 async def test_heat_current_live_includes_humidity_and_heat_index(
     client: AsyncClient, auth_headers: dict
 ):
-    # RH=30 is below 40% so heat index should be None; risk is from air temp only
     with patch(
         "httpx.AsyncClient", return_value=_make_weather_mock(temp=38.5, rh=30.0)
     ):
@@ -107,9 +105,9 @@ async def test_heat_current_live_includes_humidity_and_heat_index(
     assert data["air_temperature_source_type"] == "live"
     assert data["air_temperature_c"] == 38.5
     assert data["relative_humidity_pct"] == 30.0
-    assert data["heat_index_c"] is None  # RH < 40% → not computed
+    assert data["heat_index_c"] is None
     assert data["heat_index_used_for_risk"] is False
-    assert data["heat_risk"] == "high"  # 38.5°C → high band
+    assert data["heat_risk"] == "high"
     assert data["vegetation_data_available"] is False
 
 
@@ -117,7 +115,6 @@ async def test_heat_current_live_includes_humidity_and_heat_index(
 async def test_heat_current_heat_index_used_when_high_humidity(
     client: AsyncClient, auth_headers: dict
 ):
-    # RH=70, temp=36 → heat index ~42°C > 36 → risk escalates to severe
     with patch(
         "httpx.AsyncClient", return_value=_make_weather_mock(temp=36.0, rh=70.0)
     ):
@@ -133,7 +130,6 @@ async def test_heat_current_heat_index_used_when_high_humidity(
     assert data["heat_risk"] == "severe"
 
 
-# ─── /heat/hourly ────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -187,7 +183,6 @@ async def test_heat_hourly_returns_empty_on_api_failure(
     assert resp.json()["data"]["hours"] == []
 
 
-# ─── /heat/forecast ──────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -241,7 +236,6 @@ async def test_heat_forecast_returns_empty_on_api_failure(
     assert resp.json()["data"]["days"] == []
 
 
-# ─── /heat/wards ─────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -293,7 +287,6 @@ async def test_heat_wards_unavailable_when_weather_fails(
         assert ward["heat_risk"] is None
 
 
-# ─── /heat/history ───────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio

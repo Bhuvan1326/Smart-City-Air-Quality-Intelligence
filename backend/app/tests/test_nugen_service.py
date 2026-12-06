@@ -85,7 +85,7 @@ class TestChatCompletion:
         client = _client(handler=handler)
         with pytest.raises(NugenRateLimitError):
             await client.chat_completion([{"role": "user", "content": "x"}])
-        assert len(calls) == 3  # 1 + 2 retries
+        assert len(calls) == 3
 
     async def test_timeout_maps_to_error(self):
         def handler(r):
@@ -271,8 +271,6 @@ class TestInsightValidation:
 
 
 class TestEndpoint:
-    # Tests using the db_session-backed `client`/`auth_headers` fixtures
-    # require real PostgreSQL (project integration-test convention).
 
     def test_unauthenticated_rejected(self):
         from fastapi.testclient import TestClient

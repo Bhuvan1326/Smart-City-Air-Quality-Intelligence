@@ -20,15 +20,6 @@ from datetime import UTC, datetime
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# Documented emission factors — NOT live-measured values. Sources:
-# - Vehicular co2/pm2.5 per km: IPCC 2019 Refinement to the 2006 Guidelines,
-#   Vol. 2 Ch. 3, Tier 1 default road-transport factors (average passenger car).
-# - Industrial co2 per kWh: CEA (Central Electricity Authority, Government of
-#   India) CO2 Baseline Database, all-India grid emission factor.
-# - Construction / biomass factors: IPCC Tier 1 default combustion/dust
-#   factors, scaled to typical site/event sizes for this deployment's cities.
-# Adjust these constants (and EMISSION_FACTOR_SOURCE below) if a
-# jurisdiction-specific factor set is adopted.
 EMISSION_FACTOR_SOURCE = (
     "IPCC 2019 Refinement to the 2006 Guidelines (Tier 1 default factors) "
     "for vehicular/construction/biomass; CEA India CO2 Baseline Database "
@@ -38,13 +29,13 @@ EMISSION_FACTOR_SOURCE = (
 
 EMISSION_FACTORS = {
     "vehicular": {
-        "co2_per_vehicle_km": 0.171,  # avg passenger car
-        "pm25_per_vehicle_km": 0.000031,  # kg PM2.5
+        "co2_per_vehicle_km": 0.171,
+        "pm25_per_vehicle_km": 0.000031,
         "vehicles_per_hour_corridor": 3000,
         "avg_km_in_zone": 2.5,
     },
     "industrial": {
-        "co2_per_kwh": 0.82,  # India grid average
+        "co2_per_kwh": 0.82,
         "pm25_per_kg_coal": 0.0085,
         "avg_coal_kg_hr": 450,
     },
@@ -108,12 +99,10 @@ class CarbonEstimatorService:
             total_co2_day += est.co2_kg_per_day
             total_pm25_day += est.pm25_kg_per_day
 
-        # Reduction scenarios
         scenarios = self._build_reduction_scenarios(
             total_co2_day, total_pm25_day, source_summary
         )
 
-        # Source breakdown as percentages
         breakdown = {}
         for est in estimates:
             pct = (est.co2_kg_per_day / total_co2_day * 100) if total_co2_day > 0 else 0
@@ -149,7 +138,7 @@ class CarbonEstimatorService:
         if source_type == "vehicular":
             daily_co2 = (
                 factors.get("vehicles_per_hour_corridor", 3000)
-                * 16  # operational hours
+                * 16
                 * factors.get("avg_km_in_zone", 2.5)
                 * factors.get("co2_per_vehicle_km", 0.171)
             )
@@ -220,7 +209,7 @@ class CarbonEstimatorService:
         if total_carbon > 0:
             co2_day = total_carbon * 1000 / 365
         elif total_rate > 0:
-            co2_day = total_rate * 16 * 3.67  # CO2/C ratio
+            co2_day = total_rate * 16 * 3.67
         else:
             co2_day = count * 500.0
 

@@ -59,10 +59,6 @@ _ESCALATE = {
     HeatRiskLevel.SEVERE: HeatRiskLevel.SEVERE,
 }
 
-# NDVI below this is treated as "low vegetation" for the escalation rule.
-# Healthy urban tree/park cover is typically NDVI > 0.4; sparse/bare urban
-# surfaces are usually < 0.2. This threshold is a documented simplification,
-# not a calibrated ecological cutoff.
 _LOW_NDVI_THRESHOLD = 0.2
 
 
@@ -74,7 +70,7 @@ def compute_heat_index(temp_c: float, rh_pct: float) -> float | None:
     """
     if temp_c < 27.0 or rh_pct < 40.0:
         return None
-    t = temp_c * 9.0 / 5.0 + 32.0  # °C → °F
+    t = temp_c * 9.0 / 5.0 + 32.0
     rh = rh_pct
     hi_f = (
         -42.379
@@ -87,7 +83,7 @@ def compute_heat_index(temp_c: float, rh_pct: float) -> float | None:
         + 0.00085282 * t * rh * rh
         - 0.00000199 * t * t * rh * rh
     )
-    return (hi_f - 32.0) * 5.0 / 9.0  # °F → °C
+    return (hi_f - 32.0) * 5.0 / 9.0
 
 
 @dataclass
@@ -119,7 +115,7 @@ def _band_for_temperature(temperature_c: float) -> HeatRiskLevel:
             return level
     return (
         HeatRiskLevel.SEVERE
-    )  # pragma: no cover - _TEMPERATURE_BANDS always covers this
+    )
 
 
 def assess_heat_risk(
@@ -141,7 +137,6 @@ def assess_heat_risk(
         else None
     )
 
-    # Use heat index for risk banding when it exceeds air temperature
     risk_temp = air_temperature_c
     heat_index_used_for_risk = False
     if heat_index_c is not None and heat_index_c > air_temperature_c:

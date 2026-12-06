@@ -12,11 +12,6 @@ const ForecastModule = dynamic(() => import("../forecast/ForecastModule"), { ssr
 const HeatmapModule = dynamic(() => import("../heatmap/HeatmapModule"), { ssr: false });
 const SourcesModule = dynamic(() => import("../sources/SourcesModule"), { ssr: false });
 const TransparencyModule = dynamic(() => import("../transparency/TransparencyModule"), { ssr: false });
-// AQI Replay Animation intentionally removed from the Air Quality page UI
-// (requirement 5). The backend replay endpoints (/replay/aqi-history,
-// /replay/root-cause-timeline, /replay/anomalies) and the ReplayModule
-// component are left in place — other features/pages may still depend on
-// them — only this page's tab entry point is removed.
 
 const MODULES = [
   { id: "live", label: "Live AQI", icon: Wind },

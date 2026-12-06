@@ -67,7 +67,7 @@ async def test_estimate_city_emissions_with_carbon_ton_and_rate():
         assert "aqi_delta_estimate" in scenario
     assert result["data_classification"] == "CALCULATED"
     assert "IPCC" in result["emission_factor_source"]
-    assert result["generated_at"]  # non-empty ISO timestamp
+    assert result["generated_at"]
 
 
 @pytest.mark.asyncio

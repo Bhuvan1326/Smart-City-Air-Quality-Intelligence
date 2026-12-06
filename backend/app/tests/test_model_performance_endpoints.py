@@ -16,8 +16,6 @@ async def test_model_performance_history_requires_auth(client: AsyncClient):
 async def test_model_performance_history_returns_evaluated_records(
     client: AsyncClient, auth_headers: dict
 ):
-    # Endpoint is cached by (city, target); clear first so this test isn't
-    # affected by a cached result from a previous run.
     await cache_delete("model-performance:history:Pune:aqi")
 
     fake_record = {

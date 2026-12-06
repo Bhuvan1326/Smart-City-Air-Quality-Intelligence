@@ -36,11 +36,6 @@ async def get_waste_burning_events(
     session: Annotated[AsyncSession, Depends(get_db)],
     city: str = Query(default="Pune"),
 ) -> APIResponse[WasteBurningReportResponse]:
-    # Pune's per-station candidates must be the six authoritative
-    # PUNE_LIVE_* stations only — get_active_by_city would also return the
-    # legacy PUNE_001..PUNE_008 ward fixtures, silently presenting their
-    # (possibly synthetic) PM2.5 as a real current waste-burning signal
-    # (requirement 1/7). Other cities are unaffected.
     is_pune = city.strip().lower() == "pune"
     if is_pune:
         stations = await get_pune_live_stations(session)
@@ -55,10 +50,6 @@ async def get_waste_burning_events(
             message="No active monitoring stations for this city",
         )
 
-    # Current PM2.5 vs 24h-prior-window baseline, per station — same
-    # rolling-baseline convention as the anomaly-detection worker, just
-    # scoped to PM2.5 specifically (biomass burning disproportionately
-    # elevates PM2.5 relative to other pollutants).
     station_filter = "AND s.station_code = ANY(:station_codes)" if is_pune else ""
     query_params: dict = {"city": city}
     if is_pune:
@@ -171,8 +162,6 @@ async def get_waste_burning_events(
             satellite_configured=satellite_configured,
         )
 
-        # Only surface stations with at least one triggering signal — an
-        # "all clear" station isn't a waste-burning event worth listing.
         if assessment.confidence.value != "none":
             events.append(
                 WasteBurningEventResponse(

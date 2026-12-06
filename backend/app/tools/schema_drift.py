@@ -31,10 +31,7 @@ from sqlalchemy.engine import Connection
 
 BASELINE_PATH = Path(__file__).resolve().parents[2] / "schema_drift_baseline.json"
 
-# Objects that are not part of the application schema.
 IGNORED_TABLES = {"spatial_ref_sys", "alembic_version"}
-# Indexes TimescaleDB creates automatically on hypertable time columns; they
-# exist only in Timescale-enabled databases and have no ORM counterpart.
 IGNORED_INDEX_PATTERN = re.compile(r".*_(timestamp|time|observed_at)_idx$")
 
 
@@ -85,13 +82,13 @@ def signatures_for(connection: Connection, metadata: MetaData) -> list[str]:
 
 def diff_against_baseline(current: list[str], baseline: list[str]):
     cur, base = set(current), set(baseline)
-    return sorted(cur - base), sorted(base - cur)  # (new drift, stale baseline)
+    return sorted(cur - base), sorted(base - cur)
 
 
 async def _current_signatures(database_url: str) -> list[str]:
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    import app.models  # noqa: F401  (register all models)
+    import app.models
     from app.core.database import Base
 
     engine = create_async_engine(database_url)
@@ -102,7 +99,7 @@ async def _current_signatures(database_url: str) -> list[str]:
         await engine.dispose()
 
 
-def main() -> int:  # pragma: no cover - thin CLI
+def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--database-url", required=True)
     p.add_argument("--baseline", type=Path, default=BASELINE_PATH)
@@ -127,5 +124,5 @@ def main() -> int:  # pragma: no cover - thin CLI
     return 1 if new or stale else 0
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     sys.exit(main())

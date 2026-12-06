@@ -9,7 +9,6 @@ import pytest
 
 from app.workers.tasks.attribution import PUNE_WARDS, _attribute_sources
 
-# ─── Percentage splits always sum to ~100 ──────────────────────────────────
 
 
 @pytest.mark.parametrize("ward", PUNE_WARDS)
@@ -27,7 +26,6 @@ def test_source_percentages_sum_to_100(ward, hour):
     assert total == pytest.approx(100.0, abs=0.5)
 
 
-# ─── Industrial vs. residential ward behaviour ─────────────────────────────
 
 
 def test_industrial_ward_has_higher_industrial_share_than_residential():
@@ -42,13 +40,6 @@ def test_peak_hour_increases_vehicular_share():
     assert peak["vehicular_pct"] > off_peak["vehicular_pct"]
 
 
-# ─── Confidence: regression tests for the fixed collapse-to-two-values bug ─
-# Previously `confidence = 0.78 if avg_aqi > 100 else 0.65` -- a coarse
-# binary step wholly determined by one side of a single AQI threshold, so
-# nearly every ward showed one of only two confidence values regardless of
-# its actual data. These tests pin down the fix: confidence must vary
-# continuously with AQI and be sensitive to ward/time context, not just to
-# which side of AQI=100 the reading falls on.
 
 
 def test_confidence_is_not_binary_across_aqi_range():
@@ -58,8 +49,6 @@ def test_confidence_is_not_binary_across_aqi_range():
         ]
         for aqi in (40, 70, 90, 110, 140, 180, 220)
     }
-    # At least 4 distinct values across 7 AQI levels -- not collapsed to
-    # {0.65, 0.78}.
     assert len(set(confidences.values())) >= 4
 
 
@@ -74,9 +63,6 @@ def test_confidence_increases_monotonically_with_aqi():
 
 
 def test_confidence_varies_between_wards_at_same_aqi_and_time():
-    # Same AQI, same hour, same day -- confidence should still differ
-    # between an industrial ward and a residential one (previously it was
-    # identical for every ward not crossing the AQI=100 threshold).
     industrial_conf = _attribute_sources(ward="W03", avg_aqi=80.0, hour=12, dow=2)[
         "overall_confidence"
     ]
@@ -107,7 +93,6 @@ def test_confidence_always_within_bounds():
                     assert 0.55 <= conf <= 0.90
 
 
-# ─── Satellite evidence boost ──────────────────────────────────────────────
 
 
 def test_satellite_agreement_boosts_confidence():

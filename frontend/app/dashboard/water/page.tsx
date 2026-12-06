@@ -57,7 +57,6 @@ const RISK_META: Record<string, {
   severe:   { label: "Severe",   bg: "bg-red-50 dark:bg-red-900/20",       text: "text-red-700 dark:text-red-400",       border: "border-l-red-500",    dot: "bg-red-500"    },
 };
 
-// ─── Weather stat cell ───────────────────────────────────────────────────────
 
 function WeatherStat({
   icon,
@@ -90,7 +89,6 @@ function WeatherStat({
   );
 }
 
-// ─── Risk card ───────────────────────────────────────────────────────────────
 
 function RiskCard({
   label,
@@ -124,7 +122,6 @@ function RiskCard({
   );
 }
 
-// ─── Reservoir gauge ─────────────────────────────────────────────────────────
 
 function ReservoirGauge({ pct }: { pct: number }) {
   const clamped = Math.min(100, Math.max(0, pct));
@@ -172,7 +169,6 @@ function ReservoirGauge({ pct }: { pct: number }) {
   );
 }
 
-// ─── Groundwater depth visual ────────────────────────────────────────────────
 
 function GroundwaterDepth({ depth }: { depth: number }) {
   const MAX_M = 20;
@@ -211,7 +207,6 @@ function GroundwaterDepth({ depth }: { depth: number }) {
   );
 }
 
-// ─── Reservoir trend chart ────────────────────────────────────────────────────
 
 type ChartPoint = {
   label: string;
@@ -264,7 +259,6 @@ function ReservoirTrendChart({ records }: { records: CityWaterResourceRecord[] }
             className="text-muted-foreground"
           />
 
-          {/* Left Y axis: reservoir % */}
           {hasReservoir && (
             <YAxis
               yAxisId="reservoir"
@@ -275,7 +269,6 @@ function ReservoirTrendChart({ records }: { records: CityWaterResourceRecord[] }
             />
           )}
 
-          {/* Right Y axis: groundwater depth (inverted — deeper = higher on axis = worse) */}
           {hasGroundwater && (
             <YAxis
               yAxisId="groundwater"
@@ -309,7 +302,6 @@ function ReservoirTrendChart({ records }: { records: CityWaterResourceRecord[] }
             wrapperStyle={{ fontSize: 11 }}
           />
 
-          {/* Threshold reference lines on reservoir axis */}
           {hasReservoir && (
             <>
               <ReferenceLine yAxisId="reservoir" y={60} stroke="#eab308" strokeDasharray="4 2" label={{ value: "Moderate", fontSize: 10, fill: "#eab308", position: "right" }} />
@@ -356,7 +348,6 @@ function ReservoirTrendChart({ records }: { records: CityWaterResourceRecord[] }
   );
 }
 
-// ─── Admin log-reading form ───────────────────────────────────────────────────
 
 function LogReadingForm({ city }: { city: string }) {
   const { toast } = useToast();
@@ -466,7 +457,6 @@ function LogReadingForm({ city }: { city: string }) {
   );
 }
 
-// ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function WaterClimatePage() {
   const { selectedCity } = useCityStore();
@@ -502,7 +492,6 @@ export default function WaterClimatePage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Droplets className="w-5 h-5 text-primary" />
@@ -529,7 +518,6 @@ export default function WaterClimatePage() {
 
       {assessment && (
         <>
-          {/* Live Weather */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -573,7 +561,6 @@ export default function WaterClimatePage() {
             </div>
           </div>
 
-          {/* Risk Assessment */}
           <div>
             <h2 className="text-sm font-semibold mb-3">Risk Assessment</h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -598,7 +585,6 @@ export default function WaterClimatePage() {
             </div>
           </div>
 
-          {/* Municipal Water Data */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-5">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <h2 className="text-sm font-semibold flex items-center gap-1.5">
@@ -661,14 +647,12 @@ export default function WaterClimatePage() {
             )}
           </div>
 
-          {/* Trend Chart */}
           {history.length > 0 && (
             <div className="rounded-xl border border-border bg-card p-5">
               <ReservoirTrendChart records={history} />
             </div>
           )}
 
-          {/* Rationale */}
           {assessment.rationale.length > 0 && (
             <div className="rounded-xl border border-border bg-card p-5 space-y-2">
               <h2 className="text-sm font-semibold">Assessment Rationale</h2>

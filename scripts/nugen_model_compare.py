@@ -15,7 +15,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 
-from app.services.nugen import NugenClient  # noqa: E402
+from app.services.nugen import NugenClient
 
 SYSTEM = (
     "You are an air-quality intelligence assistant aligned to the Smart City "
@@ -57,7 +57,7 @@ async def run_one(client: NugenClient, model: str, prompt: str) -> dict:
             "completion_tokens": r.completion_tokens,
             "content": r.content,
         }
-    except Exception as e:  # noqa: BLE001 - record, don't abort suite
+    except Exception as e:
         return {
             "ok": False,
             "latency_s": round(time.monotonic() - t0, 2),

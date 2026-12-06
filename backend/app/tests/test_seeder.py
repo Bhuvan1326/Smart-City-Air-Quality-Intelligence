@@ -37,7 +37,7 @@ def patched_engine():
         yield mock_create_engine, mock_sessionmaker, fake_engine
 
 
-TEST_DEMO_PASSWORD = "test-only-demo-pw-123456"  # fixture value, not a secret
+TEST_DEMO_PASSWORD = "test-only-demo-pw-123456"
 
 
 @pytest.fixture
@@ -72,7 +72,6 @@ async def test_ensure_demo_users_creates_missing_accounts(
         "inspector@pune.gov.in",
         "citizen@pune.in",
     ]
-    # every account is hashed from the configured password — never a default
     assert {call.args[0].hashed_password for call in session.add.call_args_list} == {
         f"hashed:{demo_password}"
     }
@@ -183,7 +182,6 @@ async def test_seed_users_adds_four_users(demo_password):
 async def test_seed_stations_adds_all_stations_with_correct_city():
     session = make_db_session()
     session.flush = AsyncMock()
-    # No pre-existing station codes — every fixture should be inserted.
     session.execute = AsyncMock(return_value=scalars_all_result([]))
 
     await seeder._seed_stations(session)

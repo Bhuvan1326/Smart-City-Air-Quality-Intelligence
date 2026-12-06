@@ -30,12 +30,6 @@ class AuthService:
         if existing:
             raise ValueError("Email already registered")
 
-        # SECURITY: public self-registration must never grant an elevated
-        # role. `data.role` is client-supplied on a fully unauthenticated
-        # endpoint — honoring it would let anyone register as
-        # city_administrator. Elevated roles (admin, officer, inspector)
-        # are assigned out-of-band (e.g. by an existing administrator or
-        # direct provisioning), never through public self-registration.
         from app.models.user import UserRole
 
         user = await self.user_repo.create(
@@ -55,9 +49,6 @@ class AuthService:
     async def login(self, data: LoginRequest) -> TokenResponse:
         from app.services import login_throttle
 
-        # Throttle BEFORE password verification so the lock response is
-        # identical for existing and non-existing accounts — the check
-        # cannot be used to enumerate valid emails.
         if await login_throttle.is_locked(data.email):
             raise ValueError("Too many failed attempts — please try again later")
 
@@ -103,8 +94,6 @@ class AuthService:
         if await is_family_revoked(family_id):
             raise ValueError("Refresh token has been revoked — please log in again")
 
-        # Single-use rotation: reject and burn the whole family if this jti
-        # was already used (theft/replay detection).
         rotated_ok = await validate_and_rotate(family_id, jti)
         if not rotated_ok:
             raise ValueError(

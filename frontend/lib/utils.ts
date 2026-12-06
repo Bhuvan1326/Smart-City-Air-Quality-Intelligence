@@ -82,26 +82,14 @@ export const AQI_BANDS = [
 
 export type AQIBand = (typeof AQI_BANDS)[number];
 
-/** Top of the AQI scale used for gauge/track fills. */
 export const AQI_MAX = 500;
 
-/** Top of the AQI scale used for gauge/track fills. */
 export const AQI_SCALE_MAX = 500;
 
-/** Resolve a numeric AQI to its band. Values below 0 clamp to "Good". */
 export function getAQIBand(aqi: number): AQIBand {
   return AQI_BANDS.find((band) => aqi <= band.upper) ?? AQI_BANDS[AQI_BANDS.length - 1];
 }
 
-/**
- * The backend's `/dashboard/overview` endpoint buckets wards into five
- * categories that do NOT match the six published bands: it has no "sensitive
- * groups" bucket and its "Unhealthy" bucket spans 101-200. Map those exact
- * keys explicitly rather than reusing getAQIBand, so the colour shown always
- * reflects what the API actually counted.
- *
- * See backend/app/api/v1/endpoints/dashboard.py.
- */
 export const OVERVIEW_SUMMARY_BANDS: Record<
   string,
   { hex: string; token: string; textClass: string; range: string }
@@ -209,8 +197,6 @@ const AQI_CATEGORY_DEFS: Record<
   },
 };
 
-/** Ordered legend entries (Good → Hazardous), for any component that
- * renders an AQI color legend. */
 export const AQI_LEGEND: Array<{ key: AQICategoryKey; label: string; hex: string; max: number }> =
   (Object.keys(AQI_CATEGORY_DEFS) as AQICategoryKey[]).map((key) => ({
     key,

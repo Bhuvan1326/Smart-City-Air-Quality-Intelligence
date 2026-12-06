@@ -15,7 +15,6 @@ from app.schemas.enforcement import ForecastResponse
 from app.workers.tasks import forecast as fw
 
 
-# ------------------------------------------------------------ provenance --
 @pytest.mark.parametrize(
     "h,expected_weight", [(1, 1.0), (13, 0.5), (25, 0.0), (72, 0.0)]
 )
@@ -27,7 +26,7 @@ def test_source_labels_follow_the_blend_and_never_overclaim():
     assert pv.forecast_source("xgb-v1.0-recursive", 1) == pv.SOURCE_TRAINED
     assert pv.forecast_source("xgb-v1.0-recursive", 6) == pv.SOURCE_BLEND
     assert pv.forecast_source("xgb-v1.0-recursive", 40) == pv.SOURCE_STATISTICAL
-    assert pv.forecast_source("xgb-x", None) == pv.SOURCE_BLEND  # unknown horizon
+    assert pv.forecast_source("xgb-x", None) == pv.SOURCE_BLEND
     for v in ("statistical-v1.0", "", None, "receptor-model-v1.2"):
         assert pv.forecast_source(v, 1) == pv.SOURCE_STATISTICAL
     assert pv.forecast_source("xgb-1", 3) in pv.ALLOWED_SOURCES
@@ -61,20 +60,16 @@ def test_response_exposes_source_in_json():
     assert _resp("xgb-v1.0-recursive", 12).source == "model_statistical_blend"
     assert _resp("xgb-v1.0-recursive", 30).source == "statistical_fallback"
     assert _resp("statistical-v1.0", 1).source == "statistical_fallback"
-    assert _resp("xgb-v1.0-recursive", 1).model_artifact is None  # DB rows: unknown
+    assert _resp("xgb-v1.0-recursive", 1).model_artifact is None
 
 
-# ------------------------------------------------- M4 reproduction + flag --
 def test_m4_mismatch_reproduced_and_flag_aligns_features():
-    # origin 22:00 Saturday(5), forecasting 3 h ahead.
     legacy = pv.feature_time_parts(22, 5, 3, aligned=False)
     aligned = pv.feature_time_parts(22, 5, 3, aligned=True)
-    assert legacy == (1, 5)  # target hour 01:00, day NOT advanced (bug)
-    assert aligned == (0, 6)  # observation at t0+2h = 00:00 on Sunday
-    # h=1 aligned equals the observation's own hour (training semantics)
+    assert legacy == (1, 5)
+    assert aligned == (0, 6)
     assert pv.feature_time_parts(9, 2, 1, aligned=True) == (9, 2)
     assert pv.feature_time_parts(9, 2, 1, aligned=False) == (10, 2)
-    # week wrap
     assert pv.feature_time_parts(23, 6, 2, aligned=True) == (0, 0)
 
 
@@ -89,13 +84,13 @@ class _Stub:
         return np.array([123.0])
 
     def get_booster(self):
-        raise RuntimeError("no booster in stub")  # exercised: importance is optional
+        raise RuntimeError("no booster in stub")
 
 
 def test_registry_flag_default_is_off_and_changes_only_time_features(
     tmp_path, monkeypatch
 ):
-    assert settings.FORECAST_ALIGN_FEATURES_TO_ORIGIN is False  # safe default
+    assert settings.FORECAST_ALIGN_FEATURES_TO_ORIGIN is False
     reg = ModelRegistry(str(tmp_path))
     reg._active_model = _Stub()
     reg._active_version = "xgb-test"
@@ -104,7 +99,7 @@ def test_registry_flag_default_is_off_and_changes_only_time_features(
     monkeypatch.setattr(settings, "FORECAST_ALIGN_FEATURES_TO_ORIGIN", True)
     reg.predict(100.0, hour=9, day_of_week=2, is_industrial_ward=False, hours_ahead=1)
     off, on = reg._active_model.rows
-    assert off[1] == 10 and on[1] == 9  # hour_of_day only differs
+    assert off[1] == 10 and on[1] == 9
     assert off[0] == on[0] and off[2] == on[2] and off[5:] == on[5:]
 
 
@@ -115,7 +110,6 @@ def test_worker_recursion_uses_observation_time_when_aligned(monkeypatch):
     assert len(out) == 3 and len(stub.rows) == 3
     hours = [r[1] for r in stub.rows]
     now_h = datetime.now(UTC).hour
-    # tolerate a clock tick across the hour boundary during the test
     assert hours[0] in (now_h, (now_h + 1) % 24)
     assert hours[1] == (hours[0] + 1) % 24 and hours[2] == (hours[0] + 2) % 24
     stub.rows.clear()
@@ -127,10 +121,9 @@ def test_worker_recursion_uses_observation_time_when_aligned(monkeypatch):
     )
 
 
-# ------------------------------------------------- source on prediction path --
 def test_prediction_source_reflects_actual_execution_path(tmp_path):
     reg = ModelRegistry(str(tmp_path))
-    assert reg.load_latest() is False  # unavailable artifact
+    assert reg.load_latest() is False
     r = reg.predict(100.0, 9, 2, False)
     assert r.source == pv.SOURCE_STATISTICAL and r.is_ml_model is False
     assert r.model_metadata is None
@@ -149,7 +142,6 @@ def test_prediction_source_reflects_actual_execution_path(tmp_path):
     assert r.source == pv.SOURCE_STATISTICAL and r.is_ml_model is False
 
 
-# ------------------------------------------------------------ metadata --
 def test_sidecar_metadata_is_written_loaded_and_linked_to_the_artifact(
     tmp_path, monkeypatch
 ):
@@ -200,7 +192,6 @@ def test_artifact_without_sidecar_reports_unknown_not_invented(tmp_path):
     assert m.mae is None and m.rmse is None
 
 
-# ---------------------------------------------- A/B harness for the flag --
 def test_evaluation_reports_aligned_vs_legacy_serving_on_identical_sample():
     rng = np.random.default_rng(1)
     start = pd.Timestamp("2026-01-01")
@@ -225,5 +216,4 @@ def test_evaluation_reports_aligned_vs_legacy_serving_on_identical_sample():
     )
     rows_ = {r["model"]: r for r in res["rows"]}
     assert rows_["xgboost"]["n_samples"] == rows_["xgboost_legacy_serving"]["n_samples"]
-    # On a strongly hour-dependent series, feeding the wrong hour must hurt.
     assert rows_["xgboost_legacy_serving"]["mae"] > rows_["xgboost"]["mae"]

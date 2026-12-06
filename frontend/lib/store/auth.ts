@@ -27,18 +27,10 @@ interface AuthState {
   isAuthenticated: boolean;
   hasHydrated: boolean;
 
-  /**
-   * Persists the access/refresh tokens (cookies + store) WITHOUT marking the
-   * user as authenticated yet. This must run before any authenticated
-   * request (e.g. GET /auth/me) is made, otherwise the request interceptor
-   * has no cookie to read and the call fails with 401.
-   */
   setTokens: (accessToken: string, refreshToken: string) => void;
 
-  /** Marks the session as authenticated once the user profile is known. */
   setUser: (user: User) => void;
 
-  /** Convenience helper that sets tokens + user in one call. */
   setAuth: (
     user: User,
     accessToken: string,

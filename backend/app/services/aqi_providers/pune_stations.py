@@ -47,18 +47,10 @@ INDIA_COUNTRY_CODE = "IN"
 
 @dataclass(frozen=True)
 class RequiredStation:
-    # Stable local identifier — used as MonitoringStation.station_code.
     station_code: str
-    # Canonical display name for the Live AQI UI.
     display_name: str
-    # Alternate names/spellings OpenAQ might use for this same physical
-    # station. Matching checks all of these, not just `display_name`.
     name_variants: tuple[str, ...]
-    # Expected provider/owner, used as a secondary match signal.
     provider: str | None = None
-    # Approximate coordinates for this station, used ONLY to (a) seed the
-    # OpenAQ search radius and (b) sanity-check candidate matches — never
-    # to fabricate a reading or to stand in for a real OpenAQ coordinate.
     approx_lat: float | None = None
     approx_lon: float | None = None
     city: str = "Pune"
@@ -105,11 +97,6 @@ class RetiredStation:
     openaq_location_id: int
 
 
-# Approximate coordinates exist only for the four long-standing stations,
-# and are used only for search-radius seeding and sanity checks as
-# documented above — the real, authoritative latitude/longitude persisted
-# for every station always comes from OpenAQ's own location record once
-# matched (see _ensure_pune_station_row in aqi_ingestion.py).
 REQUIRED_STATIONS: tuple[RequiredStation, ...] = (
     RequiredStation(
         station_code="PUNE_LIVE_SPPU",
@@ -190,16 +177,8 @@ def required_station_codes() -> list[str]:
     return [spec.station_code for spec in REQUIRED_STATIONS]
 
 
-# Search radius around each station's approximate coordinates when asking
-# OpenAQ "what's near here", generous enough to tolerate the true station
-# coordinate being a few km from the public-knowledge approximate point,
-# but not so large that it starts pulling in unrelated stations for
-# matching to filter through.
 SEARCH_RADIUS_M = 12_000
 
-# Sanity-check radius: even after a name+provider match, a candidate must
-# be within this distance of the approximate point, or it's rejected as
-# probably a same-named-but-different location rather than trusted blindly.
 _MAX_SANITY_DISTANCE_M = 30_000
 
 
@@ -232,8 +211,6 @@ def _name_matches(candidate_name: str, spec: RequiredStation) -> bool:
             if f" {norm_variant} " in f" {norm_candidate} ":
                 return True
             continue
-        # Containment either direction: OpenAQ names are often
-        # "<Place>, Pune - MPCB" or "IITM_<Place>" style compounds.
         if norm_variant in norm_candidate or norm_candidate in norm_variant:
             return True
     return False
@@ -354,27 +331,15 @@ def match_station(
 
     sane = [c for c in name_matches if _within_sanity_distance(c)]
     if not sane:
-        # Every name match failed the coordinate sanity check — likely a
-        # same/similar-named station elsewhere. Do not guess.
         return None
 
     if len(sane) == 1:
         return sane[0]
 
-    # Multiple plausible candidates remain even after name+provider+sanity
-    # filtering. Prefer whichever is most recently confirmed active by
-    # OpenAQ's own `datetimeLast`, since a stale/decommissioned record can
-    # otherwise sit indefinitely alongside a newer active one under the
-    # same name (this is a tiebreaker among already name-matched
-    # candidates, never a way to select by recency alone).
     with_recency = [c for c in sane if _last_seen(c) is not None]
     if with_recency:
         return max(with_recency, key=_last_seen)
 
-    # No candidate exposes a usable `datetimeLast` — fall back to the
-    # closest to the approximate point as the final tiebreaker (not the
-    # primary matching signal, only a tiebreaker among already-validated
-    # candidates).
     def _distance(c: dict) -> float:
         coords = c.get("coordinates") or {}
         return _haversine_m(

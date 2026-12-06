@@ -19,7 +19,6 @@ WHERE s.country = 'India'
   AND s.is_deleted = false;
 
 
--- C. Stations without any (non-deleted) reading at all.
 SELECT COUNT(*) AS stations_without_readings
 FROM monitoring_stations s
 WHERE s.country = 'India'

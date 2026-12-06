@@ -10,11 +10,6 @@ from app.schemas.base import APIResponse
 
 router = APIRouter(prefix="/assistant", tags=["AI Assistant"])
 
-# The Gemini API requires every message role to be exactly "user" or
-# "assistant" (mapped internally to Gemini's "model" role) — anything else
-# (or empty content) is a malformed message that would otherwise reach the
-# provider and fail there. Bounding content length and history length also
-# keeps a single request from growing into an unbounded provider payload.
 _MAX_MESSAGE_LENGTH = 4000
 _MAX_HISTORY_MESSAGES = 50
 

@@ -17,41 +17,12 @@ from app.core.security import hash_password
 from app.main import app
 from app.models.user import User, UserRole
 
-# TEST_DATABASE_URL is intentionally the *only* environment variable this
-# module trusts for the test connection string. It used to also fall back
-# to the generic DATABASE_URL, but DATABASE_URL is not a portable value:
-# CI's postgres service publishes on 5432 (see .github/workflows/ci.yml),
-# while local `docker compose` deliberately publishes the same container
-# port on host port 5434 instead (see docker-compose.yml's `db.ports`) so
-# it never collides with a native/Windows PostgreSQL install that may
-# already be listening on 5432. A developer who exports DATABASE_URL
-# locally (e.g. copying the value CI uses, or a leftover from a native
-# Postgres setup) would silently redirect this fixture at port 5432,
-# where nothing is listening once you've moved to Docker Postgres on
-# 5434 — producing exactly a WinError 1225 / ConnectionRefusedError
-# *before* any test body runs, since it fails inside `engine.begin()`
-# below. Only TEST_DATABASE_URL — a name nothing else in this codebase
-# sets or reads — is honored, so the only way to change where tests
-# point is to explicitly opt in with that name.
 _default_test_host = "db:5432" if os.path.exists("/.dockerenv") else "localhost:5434"
 TEST_DB_URL = os.getenv(
     "TEST_DATABASE_URL",
     f"postgresql+asyncpg://airuser:airpass@{_default_test_host}/airquality_test",
 )
 
-# A handful of tests (e.g. test_aqi_pune_live.py's Celery-entry-point
-# test) deliberately build their own engine straight from
-# settings.DATABASE_URL, to exercise the exact code path
-# app.workers.tasks.aqi_ingestion uses in production, rather than going
-# through the db_session/client fixtures. In Docker that variable is
-# correctly set per-service (see docker-compose.yml); outside Docker it
-# otherwise falls back to Settings' own class default, which — like the
-# old TEST_DB_URL fallback this replaces — targets port 5432, not this
-# project's local Docker Compose port 5434. Keeping settings.DATABASE_URL
-# in sync with TEST_DB_URL for the lifetime of this pytest process (this
-# only mutates the in-process Settings singleton; it has no effect on the
-# already-running Docker containers) means every DB-backed test targets
-# the one real test database, whichever way it gets there.
 settings.DATABASE_URL = TEST_DB_URL
 
 
@@ -100,13 +71,6 @@ async def _ensure_test_database_exists(db_url: str) -> None:
     finally:
         await conn.close()
 
-    # A freshly-created database has no extensions. The models rely on
-    # PostGIS's `geometry` column type (see e.g. app/models/monitoring.py,
-    # app/models/emission_source.py) — the same extension
-    # `scripts/init_db.sql` enables for the main `airquality` database,
-    # which never runs against a separately-created `airquality_test`.
-    # `uuid-ossp` / `pg_trgm` are enabled too for parity with that script.
-    # This is idempotent (`IF NOT EXISTS`) so it's safe to run every test.
     conn = await asyncpg.connect(
         host=target.host,
         port=target.port,
@@ -184,14 +148,6 @@ async def test_engine():
     yield engine
 
     async with engine.begin() as conn:
-        # Plain Base.metadata.drop_all() issues an unqualified DROP TABLE,
-        # which Postgres refuses for aqi_readings: it's a TimescaleDB
-        # hypertable with continuous-aggregate views
-        # (_timescaledb_internal._partial_view_3 / _direct_view_3) still
-        # depending on it. Without CASCADE, that DROP TABLE fails, the
-        # schema is left dirty, and every subsequent test in the run then
-        # fails at setup (duplicate-key errors from leftover rows) —
-        # so drop every table explicitly with CASCADE instead.
         for table in reversed(Base.metadata.sorted_tables):
             await conn.execute(text(f'DROP TABLE IF EXISTS "{table.name}" CASCADE'))
 
@@ -221,28 +177,8 @@ async def client(test_engine) -> AsyncGenerator[AsyncClient, None]:
                 raise
 
     app.dependency_overrides[get_db] = override_get_db
-    # AuditLogMiddleware doesn't go through Depends(get_db) — it can't,
-    # middleware isn't part of FastAPI's dependency-injection graph — so
-    # it reads its session factory from app.state instead (see
-    # app/core/middleware.py). Without this, the middleware would fall
-    # back to the real app.core.database.AsyncSessionLocal, a
-    # module-level engine created once at import time and bound to
-    # whichever event loop was running then; reusing it from a later
-    # test's (different) event loop is exactly what produced the
-    # "Future attached to a different loop" / MissingGreenlet failures
-    # seen in CI on every mutating (POST/PATCH/PUT/DELETE) request, since
-    # only those trigger AuditLogMiddleware's DB write.
     app.state.async_session_factory = session_factory
 
-    # RateLimitMiddleware's 60-requests/minute-per-IP limit is real and
-    # Redis-backed (RATE_LIMIT_ENABLED defaults True in production too —
-    # this is not weakening the feature). Every test client request goes
-    # through ASGITransport, which has no real client IP, so every test
-    # in a run shares one IP; a full-suite run easily exceeds 60 requests
-    # within a rolling minute, producing 429s on tests that have nothing
-    # to do with rate limiting. No test in this suite exercises
-    # RateLimitMiddleware's behavior directly, so disabling it here is
-    # scoped precisely to that gap rather than hiding a real failure.
     original_rate_limit_enabled = settings.RATE_LIMIT_ENABLED
     settings.RATE_LIMIT_ENABLED = False
 

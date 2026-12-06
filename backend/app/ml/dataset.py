@@ -269,7 +269,7 @@ async def export(database_url: str, days: int, end: datetime | None, out_dir: Pa
     return report, paths
 
 
-def main() -> None:  # pragma: no cover - thin CLI
+def main() -> None:
     from app.core.config import settings
 
     p = argparse.ArgumentParser(description=__doc__)
@@ -290,5 +290,5 @@ def main() -> None:  # pragma: no cover - thin CLI
     )
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     main()

@@ -104,14 +104,11 @@ def build_satellite_evidence(
                 "likely industrial thermal sources (continuous, moderate FRP)."
             )
 
-    # Confidence scales with how many independent satellite sources agree
-    # and how strong the combined signal is — mirrors the confidence
-    # semantics used by the LangGraph agents elsewhere in this codebase.
     if sources_available == 0:
         evidence.confidence = 0.0
         evidence.notes.append("No satellite data available for this ward/window.")
     else:
-        source_factor = sources_available / 2  # 2 = both Sentinel-2 and FIRMS
+        source_factor = sources_available / 2
         evidence.confidence = round(
             min(1.0, 0.3 + 0.35 * source_factor + 0.35 * min(1.0, signal_strength)), 2
         )

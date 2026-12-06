@@ -30,11 +30,9 @@ async def get_dashboard_overview(
     station_repo = MonitoringStationRepository(session)
     reading_repo = AQIReadingRepository(session)
 
-    # Active stations
     stations = await station_repo.get_active_by_city(city)
     active_count = len(stations)
 
-    # Ward AQI snapshot
     ward_data = await reading_repo.get_ward_aqi_snapshot(city)
 
     avg_aqi = 0.0
@@ -72,16 +70,12 @@ async def get_dashboard_overview(
     if ward_data:
         avg_aqi = avg_aqi / len(ward_data)
 
-    # Trend: current city average vs. the average from ~24h ago, computed
-    # from actual historical readings (falls back to 0.0, i.e. "no change
-    # detectable", only when there isn't enough historical data yet).
     prior_avg_aqi = await reading_repo.get_city_average_aqi_around(city, hours_ago=24)
     if prior_avg_aqi is not None and ward_data:
         aqi_trend_24h = round(avg_aqi - prior_avg_aqi, 1)
     else:
         aqi_trend_24h = 0.0
 
-    # Active alerts
     alert_count_result = await session.scalar(
         select(func.count(CitizenAlert.id)).where(
             CitizenAlert.city == city,
@@ -90,7 +84,6 @@ async def get_dashboard_overview(
         )
     )
 
-    # Pending enforcements
     enforcement_count_result = await session.scalar(
         select(func.count(EnforcementAction.id)).where(
             EnforcementAction.city == city,
@@ -99,7 +92,6 @@ async def get_dashboard_overview(
         )
     )
 
-    # Anomalies today
     today_start = datetime.now(timezone.utc).replace(
         hour=0, minute=0, second=0, microsecond=0
     )

@@ -68,8 +68,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
-      # IMPORTANT:
-      # These tools were previously missing from the GitHub runner.
       - name: Install development and CI tools
         run: |
           python -m pip install \
@@ -99,9 +97,6 @@ jobs:
             -c "CREATE EXTENSION IF NOT EXISTS postgis;" \
             -c "CREATE EXTENSION IF NOT EXISTS timescaledb CASCADE;"
 
-      # Week 2 (A3): apply the real migrations to a fresh Timescale-enabled DB
-      # and fail on NEW migration-vs-ORM drift (pre-existing drift is recorded in
-      # backend/schema_drift_baseline.json and must only shrink).
       - name: Apply migrations to a fresh database
         working-directory: backend
         env:
@@ -178,7 +173,7 @@ jobs:
   frontend-lint:
     name: Frontend Lint & Type Check
     runs-on: ubuntu-latest
-    needs: backend-test  # needs the OpenAPI artifact produced there
+    needs: backend-test
 
     steps:
       - name: Checkout repository
@@ -199,8 +194,6 @@ jobs:
         working-directory: frontend
         run: npx tsc --noEmit
 
-      # Next.js 15.5 deprecates `next lint`.
-      # Use ESLint directly instead.
       - name: Lint
         working-directory: frontend
         run: npx eslint .
@@ -209,8 +202,6 @@ jobs:
         working-directory: frontend
         run: npm test
 
-      # Week 2 (A2): field-level frontend <-> backend contract drift. Fails on any
-      # mismatch not listed (with a reason) in frontend/contract-exceptions.json.
       - name: Download OpenAPI from the backend job
         uses: actions/download-artifact@v4
         with:

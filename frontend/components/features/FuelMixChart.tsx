@@ -13,15 +13,15 @@ import { energyApi, type FuelSourceItem } from "@/lib/api/services";
 import { Loader2, AlertTriangle, Info } from "lucide-react";
 
 const FUEL_COLORS: Record<string, string> = {
-  Coal:    "#374151", // gray-700
-  Lignite: "#6b7280", // gray-500
-  Gas:     "#f97316", // orange-500
-  Diesel:  "#fb923c", // orange-400
-  Nuclear: "#8b5cf6", // violet-500
-  Hydro:   "#3b82f6", // blue-500
-  Wind:    "#06b6d4", // cyan-500
-  Solar:   "#eab308", // yellow-500
-  Biomass: "#22c55e", // green-500
+  Coal:    "#374151",
+  Lignite: "#6b7280",
+  Gas:     "#f97316",
+  Diesel:  "#fb923c",
+  Nuclear: "#8b5cf6",
+  Hydro:   "#3b82f6",
+  Wind:    "#06b6d4",
+  Solar:   "#eab308",
+  Biomass: "#22c55e",
 };
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -46,7 +46,7 @@ export function FuelMixChart() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["energy-fuel-mix"],
     queryFn: energyApi.fuelMix,
-    staleTime: 60 * 60_000, // CSV data doesn't change often
+    staleTime: 60 * 60_000,
   });
 
   if (isLoading) {
@@ -76,7 +76,6 @@ export function FuelMixChart() {
         <p className="text-sm font-medium mt-0.5">As of {data.as_of}</p>
       </div>
 
-      {/* Summary badges */}
       <div className="flex flex-wrap gap-2">
         {[
           { label: "Fossil",    value: data.fossil_pct,    color: "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300" },
@@ -89,7 +88,6 @@ export function FuelMixChart() {
         ))}
       </div>
 
-      {/* Donut chart */}
       <ResponsiveContainer width="100%" height={260}>
         <PieChart>
           <Pie

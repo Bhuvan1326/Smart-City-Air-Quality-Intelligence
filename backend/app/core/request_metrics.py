@@ -19,7 +19,7 @@ try:
         "HTTP request latency in seconds",
         ["method"],
     )
-except ImportError:  # pragma: no cover - prometheus_client is in manifests
+except ImportError:
     _REQUESTS = _DURATION = None
 
 

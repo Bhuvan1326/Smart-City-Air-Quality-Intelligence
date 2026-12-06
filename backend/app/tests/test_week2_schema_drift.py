@@ -45,7 +45,7 @@ def test_aligned_schema_has_no_drift():
 
 
 def test_deliberate_mismatch_is_detected_with_stable_signatures():
-    engine = _db(_meta())  # "migrated" database
+    engine = _db(_meta())
     with engine.connect() as c:
         sigs = sd.signatures_for(
             c, _meta(extra_col=True, extra_index=True, extra_table=True)

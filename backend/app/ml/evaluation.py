@@ -72,7 +72,6 @@ def _baseline_predictions(
     out["persistence"] = aqi.reindex(origins)
     for name, lag in (("seasonal_naive_24h", 24), ("seasonal_naive_168h", 168)):
         src = origins + hd - pd.Timedelta(hours=lag)
-        # input must be known at the origin (src <= origin)
         frame = aqi.reindex(src)
         frame.index = origins
         if (src > origins).any():
@@ -135,7 +134,7 @@ def evaluate(
             "temperature/humidity/wind"
         )
 
-    per_model: dict = {}  # (model, h) -> lists
+    per_model: dict = {}
     for fold_i, (train_end, test_end) in enumerate(folds):
         train = df[df["hour"] < train_end]
         if train.empty:
@@ -193,8 +192,6 @@ def evaluate(
                     if ok.any():
                         col[ok] = model.predict(X[ok][FEATURE_COLUMNS].values)
                     cols[ward] = col
-                    # Legacy serving (M4): the TARGET hour is fed instead of the
-                    # observation's own hour; day_of_week is not advanced.
                     XL = X.copy()
                     XL["hour_of_day"] = (origins.hour + 1) % 24
                     col_l = pd.Series(np.nan, index=origins)
@@ -205,9 +202,8 @@ def evaluate(
                 xgb_legacy_pred = pd.DataFrame(cols_legacy)
             models = dict(preds)
             if xgb_pred is not None:
-                models["xgboost"] = xgb_pred  # training-consistent (aligned) serving
+                models["xgboost"] = xgb_pred
                 models["xgboost_legacy_serving"] = xgb_legacy_pred
-            # identical sample: target and every model's prediction present
             mask = tgt.notna()
             for m in models.values():
                 mask &= m.notna()
@@ -225,7 +221,6 @@ def evaluate(
                         d["y"] += tgt[ward][sel].tolist()
                         d["p"] += pred[ward][sel].tolist()
 
-    # The identical-sample guarantee is per (horizon): confirm below via counts.
     for (name, h), d in sorted(per_model.items(), key=lambda kv: (kv[0][1], kv[0][0])):
         y, p = np.array(d["y"]), np.array(d["p"])
         fold_arr, ward_arr = np.array(d["fold"]), np.array(d["ward"])
@@ -277,7 +272,7 @@ def to_markdown(result: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> None:  # pragma: no cover
+def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--csv", type=Path, required=True)
     p.add_argument("--out-dir", type=Path, default=Path("eval_out"))
@@ -295,5 +290,5 @@ def main() -> None:  # pragma: no cover
     print(to_markdown(res))
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     main()

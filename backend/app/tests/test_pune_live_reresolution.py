@@ -14,7 +14,6 @@ HADAPSAR_SPEC = next(
 )
 
 
-# ─── pune_stations.match_station: recency + exclusion ───────────────────
 
 
 def test_match_station_prefers_more_recently_active_duplicate():
@@ -100,7 +99,7 @@ def test_match_station_malformed_datetime_last_is_ignored_not_fatal():
     }
     match = pune_stations.match_station([malformed, other], HADAPSAR_SPEC)
     assert match is not None
-    assert match["id"] == 1  # nearer of the two once neither has usable recency
+    assert match["id"] == 1
 
 
 def test_match_station_exclude_location_ids_drops_stuck_candidate():
@@ -146,7 +145,6 @@ def test_match_station_matches_each_required_station_by_its_own_name(spec):
     assert match["id"] == 1
 
 
-# ─── ingestion: re-resolution after a stuck OpenAQ location ────────────
 
 
 @pytest.mark.asyncio
@@ -371,7 +369,6 @@ async def test_ingest_one_pune_station_sets_stale_marker_on_first_failure():
         name="Hadapsar",
         latitude=18.5089,
         longitude=73.9259,
-        # openaq_location_stale_since intentionally absent.
     )
     lookup_result = MagicMock()
     lookup_result.scalar_one_or_none.return_value = existing_station
@@ -446,7 +443,6 @@ async def test_ingest_one_pune_station_rejects_match_missing_coordinates():
         "id": 42,
         "name": "Hadapsar, Pune - IITM",
         "owner": {"name": "IITM"},
-        # No "coordinates" key at all.
     }
     with (
         patch(

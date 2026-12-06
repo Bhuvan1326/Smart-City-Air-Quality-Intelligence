@@ -78,7 +78,6 @@ def _live_reading(location_id: int, name: str, **overrides):
     return SimpleNamespace(**values)
 
 
-# --- canonical registry -------------------------------------------------
 
 
 def test_canonical_set_is_exactly_the_eight_required_stations_in_order():
@@ -123,7 +122,6 @@ def test_new_stations_carry_no_fabricated_identity(code):
     assert spec.search_limit == pune_stations.REGION_SEARCH_LIMIT
 
 
-# --- matching against OpenAQ data --------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -177,7 +175,6 @@ def test_retired_openaq_locations_are_never_matched_to_a_current_station():
     assert pune_stations.match_station(candidates, _spec("PUNE_LIVE_HADAPSAR")) is None
 
 
-# --- ingestion: resolution, no fabrication ------------------------------
 
 
 @pytest.mark.asyncio
@@ -325,7 +322,6 @@ async def test_retirement_statement_targets_only_alandi_and_karve_road():
     assert "5661" in sql
 
 
-# --- database-backed behaviour -----------------------------------------
 
 
 async def _add_station(

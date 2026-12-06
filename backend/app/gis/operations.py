@@ -16,8 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.schemas.aqi import get_aqi_category
 from app.services.aqi_providers import pune_stations
 
-# Pune ward boundary GeoJSON (approximate polygons at ward level)
-# In production these come from the municipal corporation shapefile
 PUNE_WARD_BOUNDARIES = {
     "W01": {"name": "Karve Road", "center": [73.8077, 18.5074]},
     "W02": {"name": "Shivajinagar", "center": [73.8475, 18.5308]},
@@ -58,8 +56,7 @@ class GISService:
         features = []
         for ward_id, meta in PUNE_WARD_BOUNDARIES.items():
             cx, cy = meta["center"]
-            delta = 0.025  # ~2.5km side
-            # Approximate rectangular ward polygon
+            delta = 0.025
             coords = [
                 [
                     [cx - delta, cy - delta],
@@ -140,7 +137,6 @@ class GISService:
             station_list = [dict(row._mapping) for row in stations]
 
         except Exception:
-            # PostGIS not available — fall back to haversine
             source_list = []
             station_list = []
 
@@ -185,7 +181,6 @@ class GISService:
         """Determine which ward a point falls in using PostGIS."""
         if city != "Pune":
             return None
-        # Simple centroid-based fallback
         min_dist = float("inf")
         nearest_ward = None
         for ward_id, meta in PUNE_WARD_BOUNDARIES.items():
@@ -215,10 +210,8 @@ class GISService:
                 "estimated_duration_min": 0,
             }
 
-        # Sort by priority first, then apply nearest-neighbour
         sorted_wp = sorted(waypoints, key=lambda w: -float(w.get("priority", 0)))
 
-        # Nearest-neighbour TSP from officer position
         current_lat = officer_latitude
         current_lon = officer_longitude
         ordered = []
@@ -226,7 +219,6 @@ class GISService:
         total_distance = 0.0
 
         while remaining:
-            # Find nearest unvisited waypoint (weighted by priority)
             best = min(
                 remaining,
                 key=lambda w: (
@@ -245,7 +237,6 @@ class GISService:
             ordered.append({**best, "distance_from_prev_km": round(dist, 2)})
             remaining.remove(best)
 
-        # Estimate duration: 30 km/h average in urban traffic + 20 min per inspection
         drive_time = (total_distance / 30) * 60
         inspection_time = len(ordered) * 20
         total_minutes = round(drive_time + inspection_time)
@@ -288,7 +279,6 @@ class GISService:
         if not sources:
             return []
 
-        # Simple grid-based clustering
         clusters: list[dict] = []
         assigned = [False] * len(sources)
 
@@ -395,8 +385,6 @@ class GISService:
         if not points:
             return []
 
-        # A slightly-earlier snapshot (3-4h ago) for each of the same
-        # stations, used purely to derive a worsening/improving/stable trend.
         prior_result = await self.session.execute(
             text(
                 f"""
@@ -414,8 +402,6 @@ class GISService:
         )
         prior_by_station = {row.station_id: row.prior_avg_aqi for row in prior_result}
 
-        # Rough "unhealthy" thresholds per pollutant (µg/m³), used only to
-        # rank which pollutant is dominant within a cluster — not to score.
         pollutant_thresholds = {
             "pm25": 60.0,
             "pm10": 100.0,

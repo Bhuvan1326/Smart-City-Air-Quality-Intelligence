@@ -40,21 +40,17 @@ from enum import Enum
 
 _EARTH_RADIUS_M = 6371000.0
 
-# Approximate gravitational settling velocities (m/s) — PM10 (10 micron)
-# settles meaningfully faster than PM2.5 (2.5 micron) per Stokes' law scaling
-# (~d^2), which is why PM10 plumes attenuate with distance while PM2.5
-# behaves almost like a passive tracer at city scale.
 PM25_SETTLING_VELOCITY_MPS = 0.0004
 PM10_SETTLING_VELOCITY_MPS = 0.01
 
 
 class StabilityClass(str, Enum):
-    A = "A"  # very unstable
-    B = "B"  # unstable
-    C = "C"  # slightly unstable
-    D = "D"  # neutral
-    E = "E"  # slightly stable
-    F = "F"  # stable
+    A = "A"
+    B = "B"
+    C = "C"
+    D = "D"
+    E = "E"
+    F = "F"
 
 
 def classify_stability(
@@ -71,7 +67,6 @@ def classify_stability(
     if cloud_cover_fraction is not None and cloud_cover_fraction > 0.75:
         insolation = "weak"
     elif is_daytime:
-        # Midday hours get "strong" insolation, morning/evening "moderate".
         insolation = "strong" if 10 <= hour <= 15 else "moderate"
     else:
         insolation = "night"
@@ -94,9 +89,6 @@ def classify_stability(
     return StabilityClass.D
 
 
-# Briggs urban dispersion coefficients: sigma_y(x) = a*x / sqrt(1 + b*x) (km),
-# sigma_z(x) = c*x / sqrt(1 + d*x). Urban coefficients used throughout since
-# this module targets city-scale ward-to-ward transport, not rural terrain.
 _BRIGGS_URBAN = {
     StabilityClass.A: {"ay": 0.32, "by": 0.0004, "az": 0.24, "bz": 0.001, "dz_sign": 1},
     StabilityClass.B: {"ay": 0.32, "by": 0.0004, "az": 0.24, "bz": 0.001, "dz_sign": 1},
@@ -157,7 +149,7 @@ def gaussian_plume_concentration(
     """
     wind_speed_mps = max(
         0.5, wind_speed_mps
-    )  # avoid singularity in near-calm conditions; real calm-wind dispersion needs a puff model, out of scope here
+    )
 
     sigma_y, sigma_z = plume_spread(downwind_m, stability)
 
@@ -182,11 +174,11 @@ def gaussian_plume_concentration(
 class WardTransportContribution:
     source_ward_id: str
     target_ward_id: str
-    pollutant: str  # "pm25" | "pm10"
+    pollutant: str
     downwind_m: float
     crosswind_m: float
     is_upwind: bool
-    relative_concentration: float  # dilution factor, 0..1-ish
+    relative_concentration: float
     contribution_aqi: float
 
 
@@ -199,7 +191,7 @@ class DispersionForecastAdjustment:
     pm25_transport_delta: float
     pm10_transport_delta: float
     contributing_wards: list[WardTransportContribution] = field(default_factory=list)
-    confidence_penalty: float = 0.0  # subtracted from base forecast confidence
+    confidence_penalty: float = 0.0
     reasoning: list[str] = field(default_factory=list)
 
 
@@ -265,10 +257,6 @@ class DispersionModel:
                 continue
 
             source_lat, source_lon = source_coords
-            # Bearing FROM source TO target, and how that compares to the
-            # direction the wind is blowing TOWARD (wind_direction_deg is
-            # the meteorological convention: direction the wind blows FROM,
-            # so the blow-toward direction is +180).
             bearing_source_to_target, distance_m = _bearing_and_distance(
                 source_lat, source_lon, target_lat, target_lon
             )
@@ -277,10 +265,6 @@ class DispersionModel:
                 (bearing_source_to_target - wind_blows_toward_deg + 180) % 360 - 180
             )
 
-            # Only wards roughly upwind (within 60 degrees of the wind's
-            # travel direction) can plausibly transport pollution to the
-            # target — this both matches plume physics (crosswind
-            # concentration falls off fast) and keeps computation bounded.
             is_upwind = angle_diff <= 60
             if not is_upwind:
                 continue
@@ -305,15 +289,10 @@ class DispersionModel:
                 settling_velocity_mps=PM10_SETTLING_VELOCITY_MPS,
             )
 
-            # Normalize: at very short range the raw Gaussian factor can
-            # exceed 1 (it's a dilution term, not a bounded fraction) —
-            # cap each ward's contribution to a fraction of its own AQI so
-            # a single close, low-wind-speed neighbour can't dominate the
-            # forecast unrealistically.
             pm25_contribution = min(source_aqi * 0.4, pm25_factor * 1000)
             pm10_contribution = min(
                 source_aqi * 0.3, pm10_factor * 1000
-            )  # PM10 caps lower — settles out faster
+            )
 
             contributions.append(
                 WardTransportContribution(
@@ -341,11 +320,6 @@ class DispersionModel:
                 "No wards found upwind of the current wind direction — transport contribution is zero."
             )
 
-        # Confidence penalty: unstable (A/B) and stable (E/F) classes carry
-        # more real-world dispersion uncertainty than neutral (D); low wind
-        # speed also widens uncertainty (near-calm conditions are the
-        # hardest case for any Gaussian plume model, which assumes steady
-        # advection).
         stability_penalty = {
             StabilityClass.A: 0.08,
             StabilityClass.B: 0.05,

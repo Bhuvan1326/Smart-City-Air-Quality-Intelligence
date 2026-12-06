@@ -135,7 +135,6 @@ class NugenClient:
                 )
                 continue
             if resp.status_code >= 400:
-                # Client error — surface the detail but never the key.
                 raise NugenError(
                     f"Nugen request failed (HTTP {resp.status_code}): "
                     f"{resp.text[:300]}"
@@ -157,7 +156,6 @@ class NugenClient:
         assert last_error is not None
         raise last_error
 
-    # ── Inference ──────────────────────────────────────────────────────────
 
     async def chat_completion(
         self,
@@ -206,7 +204,6 @@ class NugenClient:
             completion_tokens=usage.get("completion_tokens"),
         )
 
-    # ── Platform operations (alignment provisioning / diagnostics) ─────────
 
     async def list_base_models(self) -> list[dict]:
         data = await self._request("GET", "/api/v3/models/base")

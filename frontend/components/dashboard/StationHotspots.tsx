@@ -11,17 +11,6 @@ import { cn, getAQIBand } from "@/lib/utils";
 
 const SPRING = { type: "spring" as const, stiffness: 100, damping: 22 };
 
-/**
- * The stations carrying the city's worst readings right now.
- *
- * Rows reorder with a layout animation when a refetch changes the ranking, so
- * a station climbing the list is visible rather than silently swapped. The
- * motion is driven by real data movement — nothing loops on a timer.
- *
- * Stations reporting no AQI at all are excluded from the ranking and counted
- * separately: the API derives its category from `aqi or 0`, which would
- * otherwise present a missing reading as "Good".
- */
 export const StationHotspots = memo(function StationHotspots({
   stations,
   limit = 5,
@@ -80,8 +69,6 @@ export const StationHotspots = memo(function StationHotspots({
                 {index + 1}
               </span>
 
-              {/* Severity as a spine rather than a filled chip — the figure
-                  should carry the weight, not a coloured background. */}
               <span
                 aria-hidden
                 className="h-8 w-[3px] shrink-0 rounded-full"

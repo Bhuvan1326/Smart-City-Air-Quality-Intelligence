@@ -220,7 +220,7 @@ async def test_duplicate_report_within_radius_and_window_is_clustered(
         "/api/v1/civic/issues",
         json={
             "city": "ClusterTestCity",
-            "latitude": 18.52041,  # ~1m away
+            "latitude": 18.52041,
             "longitude": 73.85671,
             "issue_type": "garbage",
         },
@@ -302,7 +302,6 @@ async def test_municipality_and_ward_office_and_representative_crud(
     )
     assert rep_resp.status_code == 201
 
-    # A new issue in that ward should now show governance context.
     issue_resp = await client.post(
         "/api/v1/civic/issues",
         json={
@@ -314,9 +313,6 @@ async def test_municipality_and_ward_office_and_representative_crud(
         headers=auth_headers,
     )
     data = issue_resp.json()["data"]
-    # ward_id assignment is UNAVAILABLE for a fresh city with no boundaries/stations,
-    # so governance context won't resolve to this ward — but the endpoint itself
-    # must not error, and the response shape must include the fields.
     assert "responsible_authority" in data
     assert "elected_representative" in data
 
@@ -348,7 +344,7 @@ async def test_ward_boundary_creation_and_polygon_assignment(
         "/api/v1/civic/issues",
         json={
             "city": "PolygonTestCity",
-            "latitude": 18.55,  # inside the rectangle
+            "latitude": 18.55,
             "longitude": 73.85,
             "issue_type": "pothole",
         },

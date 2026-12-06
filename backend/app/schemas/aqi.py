@@ -20,9 +20,6 @@ class StationResponse(BaseSchema):
     station_type: str
     last_data_at: datetime | None
     maintenance_score: float
-    # India AQI Intelligence: added alongside MonitoringStation.state/
-    # country. Optional defaults keep this backward compatible with any
-    # existing caller of StationResponse.
     state: str | None = None
     country: str = "India"
     openaq_location_id: int | None = None
@@ -49,11 +46,6 @@ class AQIReadingResponse(BaseSchema):
 
 
 class LiveAQIResponse(BaseSchema):
-    # Present once the station has been matched to a real OpenAQ location
-    # (has real coordinates/id). None only for a required station that
-    # could not be resolved at all yet — see `unresolved` below; in that
-    # case `station_name`/`provider` still identify which required
-    # station this is, without inventing coordinates for it.
     station: StationResponse | None = None
     station_code: str
     station_name: str
@@ -61,20 +53,9 @@ class LiveAQIResponse(BaseSchema):
     reading: AQIReadingResponse | None = None
     aqi_category: str | None = None
     health_message: str | None = None
-    trend: str | None = None  # improving, stable, worsening
-    # "openaq" (real) | "synthetic" (statistical fallback) | "unavailable"
-    # (no current OpenAQ observation — no reading exists at all, never a
-    # fabricated one).
+    trend: str | None = None
     data_source: str
-    # Shared live/recent/stale/demo/unavailable classification (see
-    # app/services/data_freshness.py) — the frontend badge on each station
-    # card. "Live" here always means the observation itself is recent
-    # enough, never merely that the API request succeeded.
     freshness: str = "unavailable"
-    # Only meaningful for the real-time Pune Live AQI view:
-    # True if this station could not be matched to a real OpenAQ location
-    # at all (as opposed to being matched but currently reporting no
-    # observation). Other callers of this schema always get False.
     unresolved: bool = False
 
 
@@ -84,7 +65,7 @@ class AQIHistoryRequest(BaseSchema):
     ward_id: str | None = None
     start_time: datetime
     end_time: datetime
-    interval: str = "1h"  # 15m, 1h, 6h, 24h
+    interval: str = "1h"
 
 
 class PollutantRiskResponse(BaseSchema):
@@ -261,10 +242,6 @@ class IndiaAQIObservationResponse(BaseSchema):
     fetched_at: datetime | None
     data_source: str | None
     quality_flag: QualityFlag | None
-    # Shared live/recent/stale/unavailable classification — see
-    # app.services.data_freshness.classify_freshness. "unavailable" means
-    # this station has never produced an accepted observation; it is
-    # distinct from "stale", which still has a real (old) observed_at.
     freshness: str = "unavailable"
 
 

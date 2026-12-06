@@ -368,15 +368,6 @@ class AQIReadingRepository(BaseRepository[AQIReading]):
         station in every city together, which was the original bug here.
         `ward_id` further narrows the city-wide query when given.
         """
-        # asyncpg infers each bind parameter's Postgres type from how it's
-        # used in the query — here, `CAST(:interval AS interval)` tells it
-        # $1 is `interval`, so it encodes the Python value with its
-        # interval codec. That codec requires a `timedelta`-like object
-        # (it reads `.days` / `.seconds` / `.microseconds`); a plain str
-        # like "1 hour" fails with `AttributeError: 'str' object has no
-        # attribute 'days'` inside asyncpg's own encoder, surfacing as
-        # `asyncpg.exceptions.DataError` before the query ever runs. Map
-        # to real `timedelta`s instead of Postgres interval literals.
         interval_map = {
             "15m": timedelta(minutes=15),
             "1h": timedelta(hours=1),
@@ -444,9 +435,6 @@ class AQIReadingRepository(BaseRepository[AQIReading]):
                 ORDER BY bucket
             """
             )
-            # ward_clause is a fixed, code-controlled string (present or
-            # absent) — never built from request input — so this f-string
-            # is safe; the actual ward_id value is still bound below.
             params = {
                 "interval": pg_interval,
                 "city": city,
@@ -528,7 +516,6 @@ class AQIReadingRepository(BaseRepository[AQIReading]):
 
         prior_avg = float(result)
         delta = current_aqi - prior_avg
-        # A small dead-band avoids labelling normal noise as a trend.
         if abs(delta) < max(3.0, prior_avg * 0.05):
             return "stable"
         return "increasing" if delta > 0 else "decreasing"

@@ -46,16 +46,6 @@ function ChartTooltip({
   );
 }
 
-/**
- * Rolling AQI history.
- *
- * Isolated and memoized: Recharts re-measures its container on every render, so
- * it must not re-render when a sibling metric refetches.
- *
- * The fill is a single desaturated accent rather than the AQI ramp — colouring
- * the area by severity would imply a per-point category the hourly average
- * cannot support. Severity lives on the threshold lines instead.
- */
 export const TrendChart = memo(function TrendChart({
   data,
   height = 200,
@@ -63,8 +53,6 @@ export const TrendChart = memo(function TrendChart({
   data: TrendPoint[];
   height?: number;
 }) {
-  // Label density is derived from span so a 24-point series and a 96-point
-  // series both read cleanly without overlapping ticks.
   const tickInterval = useMemo(
     () => Math.max(0, Math.floor(data.length / 6) - 1),
     [data.length],
@@ -108,8 +96,6 @@ export const TrendChart = memo(function TrendChart({
           domain={[0, (max: number) => Math.max(120, Math.ceil(max / 25) * 25)]}
         />
 
-        {/* Only draw a threshold the series actually approaches, so the y-axis
-            is never stretched by a line the city is nowhere near. */}
         {peak > 60 && (
           <ReferenceLine
             y={100}

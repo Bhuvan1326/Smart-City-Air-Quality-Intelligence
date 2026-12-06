@@ -37,7 +37,6 @@ user provides. Follow these rules strictly:
   (2) health guidance for the requested audience, (3) actionable
   recommendations."""
 
-# CPCB AQI bands — authoritative, computed server-side (never left to the LLM).
 _AQI_BANDS = [
     (50, "Good"),
     (100, "Satisfactory"),
@@ -46,7 +45,6 @@ _AQI_BANDS = [
     (400, "Very Poor"),
     (500, "Severe"),
 ]
-# Bands at/above this AQI where outdoor-exertion endorsement is unsafe.
 _STRENUOUS_UNSAFE_AQI = 201
 _EXERCISE_ENDORSEMENT = (
     "safe to jog",

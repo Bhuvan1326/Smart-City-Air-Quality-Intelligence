@@ -462,7 +462,6 @@ export default function IndiaAQIPage() {
         </div>
       </div>
 
-      {/* Search */}
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
         <input
@@ -504,7 +503,6 @@ export default function IndiaAQIPage() {
         <p className="text-xs text-muted-foreground">No current AQI observations available for this location.</p>
       )}
 
-      {/* Filters */}
       <div className="flex items-center gap-2 flex-wrap">
         <select
           value={stateFilter ?? ""}
@@ -640,8 +638,6 @@ export default function IndiaAQIPage() {
           </div>
         )}
 
-        {/* Legend — sourced directly from the app's centralized AQI_LEGEND,
-            so this can never drift into a second palette. */}
         {!mapError && (
           <div className="absolute bottom-4 left-4 bg-card/90 backdrop-blur border border-border rounded-lg p-3 max-w-[220px] max-h-[60vh] overflow-y-auto">
             <p className="text-xs font-semibold mb-2">AQI Scale</p>
@@ -663,7 +659,6 @@ export default function IndiaAQIPage() {
           </div>
         )}
 
-        {/* Selected station detail panel */}
         {selectedStation && (
           <div className="absolute top-4 right-4 bg-card/95 backdrop-blur border border-border rounded-lg p-4 max-w-[280px] max-h-[calc(100%-2rem)] overflow-y-auto">
             <button
@@ -730,7 +725,6 @@ export default function IndiaAQIPage() {
         )}
       </div>
 
-      {/* Ranking — worded to match actual data coverage */}
       <div className="rounded-xl border border-border bg-card p-5">
         <h3 className="font-semibold mb-1">Highest AQI Among Available Observations</h3>
         <p className="text-xs text-muted-foreground mb-4">

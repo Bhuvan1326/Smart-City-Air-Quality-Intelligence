@@ -48,7 +48,6 @@ async def websocket_live(
     await ws_manager.connect(websocket, city)
     try:
         while True:
-            # Client can send heartbeat or filter commands
             data = await websocket.receive_text()
             if data == "ping":
                 await websocket.send_text('{"type":"pong"}')

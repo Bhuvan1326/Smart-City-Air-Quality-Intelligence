@@ -32,8 +32,6 @@ def test_low_and_moderate_severity_share_base_sla():
 
 
 def test_department_is_never_a_named_individual():
-    # Sanity check the anti-fabrication rule: departments are generic
-    # administrative categories, not people's names.
     for issue_type in CivicIssueType:
         _, department = resolve_sla_and_department(
             issue_type, CivicIssueSeverity.MODERATE

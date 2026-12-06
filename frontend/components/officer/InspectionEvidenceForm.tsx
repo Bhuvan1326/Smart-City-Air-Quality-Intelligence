@@ -22,7 +22,6 @@ interface Props {
   onSubmitted?: () => void;
 }
 
-/** Resizes/compresses a captured photo client-side before it's queued — keeps IndexedDB and upload payloads small on a mobile data connection. */
 async function compressPhoto(
   file: File,
   maxDimension = 1280,
@@ -113,8 +112,6 @@ export function InspectionEvidenceForm({ action, onSubmitted }: Props) {
         retryCount: 0,
       });
 
-      // Always queue first (so nothing is lost if the network drops mid-submit),
-      // then attempt an immediate sync if we appear to be online.
       if (navigator.onLine) {
         await flushEvidenceQueue();
         setSubmitted("online");
@@ -239,7 +236,6 @@ export function InspectionEvidenceForm({ action, onSubmitted }: Props) {
                 key={i}
                 className="relative w-16 h-16 rounded-lg overflow-hidden border border-border"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photo}
                   alt={`Evidence ${i + 1}`}

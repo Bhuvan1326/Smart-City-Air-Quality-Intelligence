@@ -60,7 +60,7 @@ class DroneSortie:
 @dataclass
 class DroneFlightPlanResult:
     hotspot_id: str
-    launch_point: tuple[float, float]  # (lat, lon)
+    launch_point: tuple[float, float]
     sorties: list[DroneSortie] = field(default_factory=list)
     total_waypoints: int = 0
     total_distance_meters: float = 0.0
@@ -143,7 +143,7 @@ class DronePlanner:
     def plan_coverage(
         self,
         hotspot_id: str,
-        bbox: tuple[float, float, float, float],  # (min_lat, min_lon, max_lat, max_lon)
+        bbox: tuple[float, float, float, float],
         *,
         launch_point: tuple[float, float] | None = None,
         no_fly_zones: list[tuple[float, float, float]] | None = None,
@@ -171,7 +171,6 @@ class DronePlanner:
             )
         ]
 
-        # ── Boustrophedon coverage path ─────────────────────────────────────
         lat_step_deg = swath / m_per_lat
         raw_waypoints: list[tuple[float, float]] = []
         row_lat = min_lat
@@ -200,7 +199,6 @@ class DronePlanner:
                 reasoning=reasoning,
             )
 
-        # ── Battery-aware sortie splitting ──────────────────────────────────
         max_distance_m = speed * max_minutes * 60
         sorties: list[DroneSortie] = []
         current_leg: list[tuple[float, float]] = [launch]
@@ -211,7 +209,6 @@ class DronePlanner:
             nonlocal current_leg, current_distance, sortie_number
             if len(current_leg) <= 1:
                 return
-            # Return to base.
             back_distance = _haversine_meters(*current_leg[-1], *launch)
             current_leg.append(launch)
             total_distance = current_distance + back_distance
@@ -240,18 +237,11 @@ class DronePlanner:
             leg_distance = _haversine_meters(*prev_point, *point)
             return_distance = _haversine_meters(*point, *launch)
 
-            # If even a fresh sortie (empty leg) can't reach this point and
-            # return home, it's outside the drone's range entirely at this
-            # battery budget — skip it rather than silently violate the
-            # battery constraint.
             fresh_leg_distance = _haversine_meters(*launch, *point)
             if fresh_leg_distance + return_distance > max_distance_m:
                 unreachable_count += 1
                 continue
 
-            # If adding this point (and then returning home) would exceed
-            # battery range, close out the current sortie and start a new
-            # one from base.
             if (
                 current_distance + leg_distance + return_distance > max_distance_m
                 and len(current_leg) > 1

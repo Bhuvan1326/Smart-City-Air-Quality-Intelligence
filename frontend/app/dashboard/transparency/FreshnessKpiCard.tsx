@@ -6,8 +6,6 @@ import { kpiApi } from "@/lib/api/services";
 import { useCityStore } from "@/lib/store/city";
 import { classifyQueryError, errorMessageFor } from "@/lib/forecast-state";
 
-/** K1 data-freshness KPI (docs/week-1/kpi-definitions.md). Synthetic data is
- * excluded server-side and never counted as live. */
 export function FreshnessKpiCard() {
   const { selectedCity } = useCityStore();
   const { data, isLoading, isError, error, refetch } = useQuery({

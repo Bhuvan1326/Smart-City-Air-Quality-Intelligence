@@ -19,7 +19,6 @@ def _user(role: UserRole, city: str | None = "Pune") -> User:
     )
 
 
-# ------------------------------------------------------- WS authorization
 class TestWebSocketCityAuthorization:
     @pytest.mark.parametrize(
         "role",
@@ -36,7 +35,7 @@ class TestWebSocketCityAuthorization:
     def test_citizen_allowed_own_city_only(self):
         citizen = _user(UserRole.CITIZEN, "Pune")
         assert is_city_subscription_allowed(citizen, "Pune")
-        assert is_city_subscription_allowed(citizen, "pune")  # case-insensitive
+        assert is_city_subscription_allowed(citizen, "pune")
         assert not is_city_subscription_allowed(citizen, "Mumbai")
         assert not is_city_subscription_allowed(citizen, "Delhi")
 
@@ -45,7 +44,6 @@ class TestWebSocketCityAuthorization:
         assert not is_city_subscription_allowed(citizen, "Pune")
 
 
-# ------------------------------------------------------- local fallback
 class TestLocalRateLimiter:
     def test_hit_increments_within_window(self):
         limiter = LocalRateLimiter()
@@ -57,10 +55,9 @@ class TestLocalRateLimiter:
         limiter = LocalRateLimiter()
         for _ in range(5):
             limiter.hit("1.2.3.4", now=60_000)
-        assert limiter.hit("1.2.3.4", now=60_060) == 1  # next minute
+        assert limiter.hit("1.2.3.4", now=60_060) == 1
 
 
-# ------------------------------------------------------- middleware policy
 def _request(path: str, ip: str = "8.8.8.8") -> Request:
     scope = {
         "type": "http",
@@ -129,12 +126,10 @@ class TestRateLimitFailurePolicy:
         mw = RateLimitMiddleware(app=None)
         for _ in range(11):
             await mw.dispatch(_request("/api/v1/auth/login", ip="8.8.8.8"), _ok)
-        # a different IP still gets its own budget
         resp = await mw.dispatch(_request("/api/v1/auth/login", ip="7.7.7.7"), _ok)
         assert resp.status_code == 200
 
 
-# ------------------------------------------------------- login throttle
 class TestLoginThrottle:
     @pytest.fixture(autouse=True)
     def _reset(self):
@@ -196,7 +191,6 @@ class TestLoginThrottle:
         assert not login_throttle._local.is_locked(email)
 
 
-# ------------------------------------------------------- outcome schemas
 class TestOutcomeSchemaContract:
     def test_confidence_is_required_no_silent_default(self):
         from app.schemas.enforcement import InterventionOutcomeCreate
@@ -207,7 +201,7 @@ class TestOutcomeSchemaContract:
                 aqi_after=100,
                 measurement_period_hours=24,
                 verification_method="24h CAAQMS comparison",
-            )  # no confidence_score → must fail validation
+            )
 
     def test_valid_payload(self):
         from app.schemas.enforcement import InterventionOutcomeCreate

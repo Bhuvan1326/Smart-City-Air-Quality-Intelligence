@@ -66,8 +66,6 @@ export default function TransparencyPage() {
     staleTime: 300_000,
   });
 
-  // NEXT_PUBLIC_* is inlined at build time, so this is checked client-side
-  // the same way the actual map pages (route-analysis, heatmap, india-aqi) do.
   const mapboxConfigured = Boolean(process.env.NEXT_PUBLIC_MAPBOX_TOKEN);
 
   return (

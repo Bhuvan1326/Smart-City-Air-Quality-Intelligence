@@ -180,7 +180,6 @@ async def optimise_route(
     """
     from sqlalchemy import text
 
-    # Build waypoints from pending high-priority actions
     result = await session.execute(
         text(
             """

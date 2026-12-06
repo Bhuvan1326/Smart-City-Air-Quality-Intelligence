@@ -55,7 +55,7 @@ async def test_successful_classification_parses_response():
 async def test_confidence_clamped_to_valid_range():
     payload = {
         "issue_type": "garbage",
-        "confidence": 1.5,  # out of range
+        "confidence": 1.5,
         "severity": "low",
         "reasoning": "Trash pile.",
     }

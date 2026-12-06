@@ -48,7 +48,6 @@ class EmailService:
             message.attach(MIMEText(html_body, "html"))
 
         try:
-            # smtplib is blocking; run it off the event loop.
             import asyncio
 
             await asyncio.to_thread(self._send_sync, to_address, message)

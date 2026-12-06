@@ -20,7 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
-_PM25_SPIKE_RATIO_THRESHOLD = 1.6  # current vs baseline
+_PM25_SPIKE_RATIO_THRESHOLD = 1.6
 
 
 class WasteBurningConfidence(str, Enum):

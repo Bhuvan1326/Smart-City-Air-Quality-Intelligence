@@ -111,8 +111,6 @@ async def test_ward_scoped_scenario_passes_ward_param(monkeypatch):
         city="Pune", scenario_key="shutdown_industrial_unit", ward_id="W03"
     )
 
-    # The ward filter is now applied inside get_current_pune_aqi (scoped to
-    # the authoritative stations) rather than via a raw SQL WHERE fragment.
     get_current.assert_awaited_once_with(session, ward_id="W03")
     attr_call_params = session.execute.call_args_list[0].args[1]
     assert attr_call_params["ward"] == "W03"

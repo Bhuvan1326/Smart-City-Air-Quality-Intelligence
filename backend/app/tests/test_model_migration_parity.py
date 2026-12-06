@@ -9,9 +9,7 @@ from sqlalchemy import create_engine, inspect, text
 from app.core.config import settings
 from app.core.database import Base
 
-# Import every model module so all subclasses are registered on
-# Base.metadata before we introspect it.
-from app.models import (  # noqa: F401
+from app.models import (
     analytics,
     civic_issue,
     emission_source,
@@ -21,15 +19,6 @@ from app.models import (  # noqa: F401
     user,
 )
 
-# Deliberately NOT settings.sync_database_url here. That property derives
-# from settings.DATABASE_URL, whose pydantic default targets port 5432 —
-# the same host/port mismatch this whole test-suite fix addresses (see
-# the comment above TEST_DB_URL in conftest.py: CI's Postgres service
-# uses 5432, local `docker compose` publishes 5434). This test opens its
-# own admin connection to create/drop a throwaway parity-check database,
-# so it needs to target the same dedicated test server as every other
-# DB-backed test — reusing TEST_DB_URL keeps it consistent instead of
-# reintroducing the bug through a second code path.
 from app.tests.conftest import TEST_DB_URL
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -42,15 +31,8 @@ def _run_alembic_upgrade(database_url: str) -> None:
     cfg = Config(str(BACKEND_ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND_ROOT / "db_migrations"))
     original_url = settings.DATABASE_URL
-    settings.DATABASE_URL = database_url  # db_migrations/env.py reads this
+    settings.DATABASE_URL = database_url
     try:
-        # Migration 003 is pure TimescaleDB optimization (continuous
-        # aggregates, compression/retention policies) -- it needs the
-        # real TimescaleDB extension, only available via the project's
-        # Docker image, and creates no tables/columns of its own, so it
-        # contributes nothing to the column-parity check this test runs.
-        # Apply up to 002, stamp past 003, then continue normally so the
-        # rest of the schema (004+) still gets built and checked.
         command.upgrade(cfg, "002_phase_features")
         command.stamp(cfg, "003_timescaledb_optimization")
         command.upgrade(cfg, "head")

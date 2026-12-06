@@ -22,10 +22,6 @@ import {
   Info,
 } from "lucide-react";
 
-// ─── Metric configuration ───────────────────────────────────────────────────
-// Each pollutant has its own scale, unit, and CPCB-style severity breakpoints.
-// This is distinct from getAQICategory (0-500 AQI scale) since pollutant
-// concentrations are measured in µg/m³ (mg/m³ for CO) on very different scales.
 
 const METRIC_CONFIG: Record<
   ThresholdMetric,
@@ -33,7 +29,6 @@ const METRIC_CONFIG: Record<
     label: string;
     unit: string;
     description: string;
-    // upper bound of each category, in order; last category has no upper bound
     breakpoints: { max: number; label: string; key: AQICategoryKey }[];
   }
 > = {

@@ -177,9 +177,6 @@ async def _build_observation(
         co=reading.co,
         o3=reading.o3,
         observed_at=reading.timestamp,
-        # AQIReading.created_at (TimestampMixin) is when this platform
-        # persisted the reading — exactly "fetched_at". Reused rather than
-        # adding a duplicate column.
         fetched_at=reading.created_at,
         data_source=resolve_data_source(reading.quality_flag),
         quality_flag=QualityFlag(reading.quality_flag),
@@ -215,8 +212,6 @@ async def get_india_aqi_observations(
         limit=filters.page_size,
     )
 
-    # One batched latest-reading query for the whole page instead of one
-    # round-trip per station.
     readings_by_station = await reading_repo.get_latest_by_stations(
         [station.id for station in stations]
     )

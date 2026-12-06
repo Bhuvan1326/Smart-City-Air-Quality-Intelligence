@@ -23,7 +23,6 @@ class DustRiskLevel(str, Enum):
     HIGH = "high"
 
 
-# PM10 breakpoints, µg/m³ (same convention as health_risk.py / alert thresholds)
 _PM10_BREAKPOINTS = [
     (50, DustRiskLevel.LOW),
     (150, DustRiskLevel.MODERATE),
@@ -41,7 +40,7 @@ def _pm10_risk(pm10: float) -> DustRiskLevel:
 @dataclass
 class ConstructionDustAssessment:
     source_name: str
-    source_type: str  # "construction" or "dust"
+    source_type: str
     ward_id: str | None
     permit_status: str
     violation_count: int
@@ -105,8 +104,6 @@ def assess_construction_dust_risk(
             "readings may not reflect conditions right at this site."
         )
 
-    # Escalate risk if the PM10-based band is only moderate but multiple
-    # independent signals line up (permit issue + attribution + violations).
     strong_signal_count = sum(
         1
         for cond in (

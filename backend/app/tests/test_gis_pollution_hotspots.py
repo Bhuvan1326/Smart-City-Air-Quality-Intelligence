@@ -7,10 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.gis.operations import GISService
 from app.models.monitoring import AQIReading, MonitoringStation
 
-# Two of the six authoritative Pune stations (see
-# app.services.aqi_providers.pune_stations.REQUIRED_STATIONS) — Pollution
-# Ward/hotspots must source current-AQI clustering exclusively from these,
-# never from the legacy PUNE_001..PUNE_008 ward fixtures (requirement 1/4).
 LIVE_CODE_A = "PUNE_LIVE_SPPU"
 LIVE_CODE_B = "PUNE_LIVE_HADAPSAR"
 
@@ -71,9 +67,6 @@ async def _create_reading(
 async def test_pollution_hotspots_clusters_nearby_unhealthy_stations(
     db_session: AsyncSession,
 ):
-    # Two authoritative Pune Live stations ~200m apart (well within the
-    # default 1.5km radius) both reporting unhealthy AQI should merge into
-    # a single cluster.
     station_a = await _create_station(db_session, LIVE_CODE_A, 18.5200, 73.8500)
     station_b = await _create_station(db_session, LIVE_CODE_B, 18.5218, 73.8500)
     await _create_reading(db_session, station_a, aqi=160)
@@ -131,8 +124,6 @@ async def test_pollution_hotspots_ignores_synthetic_readings(
 async def test_pollution_hotspots_keeps_distant_stations_as_separate_clusters(
     db_session: AsyncSession,
 ):
-    # The six authoritative Pune stations are real ~20km-scale locations
-    # across the city -- well outside the default 1.5km clustering radius.
     station_a = await _create_station(db_session, LIVE_CODE_A, 18.50, 73.80)
     station_b = await _create_station(db_session, LIVE_CODE_B, 18.70, 73.80)
     await _create_reading(db_session, station_a, aqi=150)
@@ -163,8 +154,6 @@ async def test_pollution_hotspots_excludes_stations_below_aqi_threshold(
 @pytest.mark.asyncio
 async def test_pollution_hotspots_ignores_stale_readings(db_session: AsyncSession):
     station = await _create_station(db_session, LIVE_CODE_A, 18.50, 73.80)
-    # Reading from 5 hours ago is outside the "last hour" window this
-    # endpoint uses to represent *current* conditions.
     await _create_reading(db_session, station, aqi=200, hours_ago=5)
     await db_session.commit()
 

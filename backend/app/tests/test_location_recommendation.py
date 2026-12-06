@@ -33,7 +33,7 @@ def _reading(
     )
 
 
-ORIGIN = (18.5204, 73.8567)  # Pune city center
+ORIGIN = (18.5204, 73.8567)
 
 
 def test_ranks_cleaner_air_first():

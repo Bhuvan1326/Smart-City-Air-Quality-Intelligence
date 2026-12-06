@@ -85,7 +85,6 @@ def rank_locations(
         )
 
     def sort_key(item: LocationRecommendation):
-        # None AQI sorts last; otherwise ascending AQI, then ascending distance.
         aqi_key = item.aqi if item.aqi is not None else 10_000
         return (aqi_key, item.distance_km)
 

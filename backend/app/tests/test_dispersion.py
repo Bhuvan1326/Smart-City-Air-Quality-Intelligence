@@ -23,7 +23,6 @@ def test_calm_clear_night_is_very_stable():
 
 
 def test_heavy_cloud_cover_treated_as_weak_insolation():
-    # Weak insolation daytime should not classify as the most unstable class A.
     result = classify_stability(wind_speed_mps=1.5, hour=12, cloud_cover_fraction=0.9)
     assert result != StabilityClass.A
 
@@ -71,25 +70,18 @@ def test_unstable_class_produces_wider_plume_than_stable_at_same_distance():
     assert sigma_y_unstable > sigma_y_stable
 
 
-# ─── Ward-to-ward transport ────────────────────────────────────────────────
 
 WARD_COORDS = {
     "W01": (18.5074, 73.8077),
-    "W02": (18.5308, 73.8475),  # roughly NE of W01
-    "W03": (18.5089, 73.9259),  # far east
+    "W02": (18.5308, 73.8475),
+    "W03": (18.5089, 73.9259),
 }
 
 
 def test_downwind_ward_receives_contribution_from_upwind_source():
     model = DispersionModel()
-    # Synthetic coordinates: source ward placed ~1km due west of the target,
-    # nearly on the wind axis (small crosswind offset) — the case a real
-    # Gaussian plume actually connects. (Two real Pune wards several km
-    # apart and well off-axis correctly show ~zero contribution — a narrow
-    # plume doesn't reach that far off-axis; see the reversed-direction test
-    # below for that boundary behaviour.)
     target_coords = (18.5300, 73.8500)
-    source_coords = (18.5300, 73.8400)  # same latitude, ~1km west
+    source_coords = (18.5300, 73.8400)
     ward_aqi = {"SRC": 150.0, "TGT": 80.0}
     result = model.compute_ward_adjustment(
         target_ward_id="TGT",
@@ -97,7 +89,7 @@ def test_downwind_ward_receives_contribution_from_upwind_source():
         ward_aqi=ward_aqi,
         ward_coords={"SRC": source_coords, "TGT": target_coords},
         wind_speed_mps=3.0,
-        wind_direction_deg=270,  # wind FROM the west, blowing toward the target
+        wind_direction_deg=270,
         hour=14,
     )
     assert result.pm25_transport_delta > 0
@@ -107,7 +99,6 @@ def test_downwind_ward_receives_contribution_from_upwind_source():
 def test_downwind_direction_reversed_gives_no_contribution():
     model = DispersionModel()
     ward_aqi = {"W01": 150.0, "W02": 80.0}
-    # Wind blowing FROM the east — W01 (west of W02) is now downwind, not upwind.
     result = model.compute_ward_adjustment(
         target_ward_id="W02",
         target_coords=WARD_COORDS["W02"],

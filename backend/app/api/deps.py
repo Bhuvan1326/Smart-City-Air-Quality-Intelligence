@@ -41,8 +41,6 @@ def require_roles(*roles: UserRole):
 
 
 RequireAdmin = Depends(require_roles(UserRole.CITY_ADMINISTRATOR))
-# All staff: city administrator + pollution-control officer + field inspector.
-# (Formerly misnamed "RequireOfficer".)
 RequireStaff = Depends(
     require_roles(
         UserRole.CITY_ADMINISTRATOR,
@@ -50,13 +48,7 @@ RequireStaff = Depends(
         UserRole.FIELD_INSPECTOR,
     )
 )
-# Field inspector ONLY (not administrators/officers). Formerly "RequireInspector".
 RequireInspectorOnly = Depends(require_roles(UserRole.FIELD_INSPECTOR))
-# Analytics / Reports / Simulator / AI Agents are restricted to
-# administrators and pollution-control officers. The frontend hides those tabs
-# from other roles (frontend/lib/role-policy.ts mirrors this set); this backend
-# guard enforces the same boundary server-side so it can't be bypassed by
-# calling the API URL directly (BUG 012).
 RequireAnalyst = Depends(
     require_roles(UserRole.CITY_ADMINISTRATOR, UserRole.POLLUTION_CONTROL_OFFICER)
 )

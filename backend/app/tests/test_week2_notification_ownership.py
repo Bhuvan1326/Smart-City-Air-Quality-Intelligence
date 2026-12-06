@@ -64,7 +64,6 @@ async def test_cannot_read_or_dismiss_another_users_notification(client, two_use
     assert r.status_code in (403, 404)
     d = await client.delete(f"/api/v1/notifications/{other_id}", headers=two_users["a"])
     assert d.status_code in (403, 404)
-    # The victim's notification is untouched.
     still = await client.get("/api/v1/notifications", headers=two_users["b"])
     item = still.json()["data"]["items"][0]
     assert item["is_read"] is False

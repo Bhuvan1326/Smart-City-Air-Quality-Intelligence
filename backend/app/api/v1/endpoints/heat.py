@@ -51,9 +51,6 @@ router = APIRouter(prefix="/heat", tags=["Urban Heat Intelligence"])
 _OPEN_METEO_TIMEOUT = 15.0
 
 
-# ---------------------------------------------------------------------------
-# /current — existing endpoint, now also persists to heat_readings
-# ---------------------------------------------------------------------------
 
 
 @router.get("/current", response_model=APIResponse[HeatAssessmentResponse])
@@ -128,7 +125,6 @@ async def get_current_heat_assessment(
         ndvi_observed_date=ndvi_observed_date,
     )
 
-    # Persist to history (fire-and-forget — never block response on DB write)
     try:
         reading = HeatReading(
             recorded_at=fetched_at,
@@ -181,9 +177,6 @@ async def get_current_heat_assessment(
     )
 
 
-# ---------------------------------------------------------------------------
-# /hourly — today's 24-hour temperature + risk strip
-# ---------------------------------------------------------------------------
 
 
 @router.get("/hourly", response_model=APIResponse[HeatHourlyResponse])
@@ -254,9 +247,6 @@ async def get_hourly_forecast(
     return APIResponse(data=HeatHourlyResponse(hours=points, fetched_at=fetched_at))
 
 
-# ---------------------------------------------------------------------------
-# /forecast — 7-day daily outlook
-# ---------------------------------------------------------------------------
 
 
 @router.get("/forecast", response_model=APIResponse[HeatForecastResponse])
@@ -337,9 +327,6 @@ async def get_daily_forecast(
     return APIResponse(data=HeatForecastResponse(days=days, fetched_at=fetched_at))
 
 
-# ---------------------------------------------------------------------------
-# /wards — parallel ward-level heat assessment (Pune only)
-# ---------------------------------------------------------------------------
 
 
 async def _assess_ward(
@@ -380,7 +367,7 @@ async def _assess_ward(
         center_lon=center_lon,
         temperature_c=round(assessment.air_temperature_c, 1),
         heat_risk=assessment.heat_risk.value,
-        mean_ndvi=None,  # NDVI fetch skipped in parallel ward mode (rate-limit sensitive)
+        mean_ndvi=None,
         cooling_priority=assessment.cooling_priority,
     )
 
@@ -427,9 +414,6 @@ async def get_ward_heat_assessment(
     return APIResponse(data=WardHeatResponse(wards=wards, fetched_at=fetched_at))
 
 
-# ---------------------------------------------------------------------------
-# /history — 30-day trend from heat_readings table
-# ---------------------------------------------------------------------------
 
 
 @router.get("/history", response_model=APIResponse[HeatHistoryResponse])
@@ -441,7 +425,6 @@ async def get_heat_history(
 ) -> APIResponse[HeatHistoryResponse]:
     fetched_at = datetime.now(UTC)
 
-    # One reading per day — pick the latest reading for each calendar day
     if city:
         stmt = (
             select(HeatReading)
@@ -465,7 +448,6 @@ async def get_heat_history(
     result = await db.execute(stmt)
     rows = result.scalars().all()
 
-    # Deduplicate: keep one row per calendar day (already DESC-ordered)
     seen_dates: set[str] = set()
     points: list[HeatHistoryPoint] = []
     for row in rows:
@@ -485,7 +467,6 @@ async def get_heat_history(
             )
         )
 
-    # Return in ascending chronological order for charts
     points.sort(key=lambda p: p.recorded_at)
 
     return APIResponse(

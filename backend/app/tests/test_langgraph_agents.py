@@ -51,7 +51,6 @@ def base_state(**overrides):
     return state
 
 
-# ─── BaseAgent ──────────────────────────────────────────────────────────────
 
 
 class _AlwaysSucceeds(BaseAgent):
@@ -130,7 +129,6 @@ async def test_run_with_retry_all_attempts_fail():
     assert "boom" in output.error
 
 
-# ─── DataIngestionAgent ──────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -251,7 +249,6 @@ async def test_fetch_weather_handles_exception():
     assert weather == {}
 
 
-# ─── ForecastAgent ────────────────────────────────────────────────────────────
 
 
 def test_load_model_no_files_returns_none():
@@ -361,7 +358,6 @@ async def test_forecast_agent_execute_ward_scoped_and_no_forecasts():
     assert output.data["model_version"] == "xgb-v1.0"
 
 
-# ─── AttributionAgent ─────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -421,7 +417,6 @@ async def test_attribution_agent_with_hotspots():
     assert len(output.data["hotspots"]) == 1
 
 
-# ─── EnforcementAgent ──────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -511,7 +506,6 @@ async def test_enforcement_agent_execute_no_hotspots():
     assert output.data["new_recommendations"] == []
 
 
-# ─── CitizenAdvisoryAgent ───────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -613,7 +607,6 @@ def test_get_action_known_and_default():
     assert agent._get_action("moderate") == "Monitor air quality alerts."
 
 
-# ─── PolicyAnalyticsAgent ────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -674,7 +667,6 @@ async def test_policy_analytics_no_comparable_policy():
     assert output.data["recommendations"] == []
 
 
-# ─── AirQualityOrchestrator ──────────────────────────────────────────────────
 
 
 def _canned_output(name, confidence=0.7, error=None):

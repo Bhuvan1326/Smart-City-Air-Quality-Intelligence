@@ -49,10 +49,10 @@ def _to_float(v: str) -> float:
 
 
 class EnergyDataSource(str, Enum):
-    LIVE = "live"  # fetched from a live provider this request
-    CSV = "csv"  # latest verified value from a local reference dataset
-    DEMO = "demo"  # deterministic placeholder — explicitly not measured
-    UNAVAILABLE = "unavailable"  # no reliable value obtainable
+    LIVE = "live"
+    CSV = "csv"
+    DEMO = "demo"
+    UNAVAILABLE = "unavailable"
 
 
 @dataclass
@@ -205,7 +205,6 @@ async def get_grid_carbon_intensity(
                     "fabricated."
                 ),
             )
-        # mode == "auto": fall through to csv below
 
     if mode in ("auto", "csv") and settings.ENERGY_CSV_PATH:
         csv_result = _csv_grid_carbon_intensity(city, settings.ENERGY_CSV_PATH)
@@ -254,7 +253,6 @@ async def get_grid_carbon_intensity(
     )
 
 
-# ── Fuel mix & renewable trend (CEA national grid dataset) ───────────────────
 
 
 @dataclass
@@ -262,14 +260,14 @@ class FuelSourceItem:
     name: str
     value_mw: float
     percentage: float
-    category: str  # "fossil" | "nuclear" | "renewable"
+    category: str
 
 
 @dataclass
 class FuelMixReading:
     sources: list[FuelSourceItem]
     total_mw: float
-    as_of: str  # "YYYY-MM-DD"
+    as_of: str
     renewable_pct: float
     fossil_pct: float
     nuclear_pct: float
@@ -304,8 +302,6 @@ def get_fuel_mix(csv_path: str) -> FuelMixReading | None:
     bhu = _to_float(row.get("CEA.DGR.BHU", ""))
     tot = _to_float(row.get("CEA.DGR.TOT", ""))
 
-    # CEA's TOT column excludes wind and solar (added as separate columns later).
-    # Compute the true total to get correct percentages.
     true_total = tot + wnd + sol
     if true_total == 0:
         return None
@@ -388,7 +384,6 @@ def get_renewable_trend(csv_path: str) -> list[YearlyGridStats]:
     result: list[YearlyGridStats] = []
     for year in sorted(yearly):
         d = yearly[year]
-        # CEA's TOT excludes wind/solar — add them back for a correct denominator.
         true_total = d["tot"] + d["wnd"] + d["sol"]
         if true_total == 0:
             continue

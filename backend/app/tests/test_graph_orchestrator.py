@@ -25,7 +25,7 @@ def test_agent_output_constructs_without_execution_time_ms():
     )
     assert (
         output.execution_time_ms == 0
-    )  # default, overwritten by run_with_retry afterward
+    )
 
 
 def test_agent_output_still_accepts_explicit_execution_time_ms():
@@ -51,7 +51,7 @@ async def test_investigation_node_skips_crew_when_confidence_high(monkeypatch):
 
     orch = LangGraphOrchestrator.__new__(
         LangGraphOrchestrator
-    )  # bypass __init__ (needs a real DB session)
+    )
     from app.agents.crew.investigation_crew import InvestigationCrew
 
     orch.investigation_crew = InvestigationCrew()
@@ -64,7 +64,7 @@ async def test_investigation_node_skips_crew_when_confidence_high(monkeypatch):
     }
     result = await orch._investigation_node(state)
     assert result["investigation_result"]["data"]["ran"] is False
-    assert result["confidence_scores"] == {}  # no adjustment applied
+    assert result["confidence_scores"] == {}
 
 
 @pytest.mark.asyncio
@@ -79,7 +79,7 @@ async def test_investigation_node_runs_crew_when_confidence_low_and_degrades_wit
 
     monkeypatch.setattr(
         settings, "GEMINI_API_KEY", ""
-    )  # ensure the no-LLM degrade path is exercised
+    )
 
     orch = LangGraphOrchestrator.__new__(LangGraphOrchestrator)
     from app.agents.crew.investigation_crew import InvestigationCrew
@@ -95,10 +95,10 @@ async def test_investigation_node_runs_crew_when_confidence_low_and_degrades_wit
     result = await orch._investigation_node(state)
     assert (
         result["investigation_result"]["success"] is False
-    )  # crew didn't actually run (no LLM key)
+    )
     assert result["confidence_scores"]["attribution"] == pytest.approx(
         INVESTIGATION_CONFIDENCE_THRESHOLD - 0.2
-    )  # unchanged since confidence_adjustment is 0.0 when the crew is skipped
+    )
 
 
 def test_graph_compiles_with_expected_nodes():
@@ -121,9 +121,6 @@ def test_graph_compiles_with_expected_nodes():
 
     orch.investigation_crew = InvestigationCrew()
 
-    # _build_graph only touches self.agents (to close over agent instances
-    # in node closures) and doesn't call them, so None placeholders are fine
-    # for a structural compile check.
     graph = orch._build_graph()
     node_names = set(graph.get_graph().nodes.keys())
     assert {

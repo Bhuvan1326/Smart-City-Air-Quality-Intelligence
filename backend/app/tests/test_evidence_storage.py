@@ -42,7 +42,6 @@ def test_rejects_unsupported_prefix(storage):
 
 
 def test_rejects_oversized_photo(storage):
-    # 2MB of data, but limit is set to 1MB in the fixture.
     big_payload = base64.b64encode(b"0" * (2 * 1024 * 1024)).decode()
     data_url = f"data:image/png;base64,{big_payload}"
     with pytest.raises(UnsafeInputError):

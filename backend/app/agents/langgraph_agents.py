@@ -35,7 +35,6 @@ class AgentState(TypedDict):
     user_role: str
     session_id: str
 
-    # Agent outputs accumulate here
     ingestion_result: dict | None
     forecast_result: dict | None
     attribution_result: dict | None
@@ -43,7 +42,6 @@ class AgentState(TypedDict):
     advisory_result: dict | None
     policy_result: dict | None
 
-    # Aggregated reasoning
     confidence_scores: dict[str, float]
     reasoning_traces: dict[str, str]
     supporting_evidence: list[dict]
@@ -63,7 +61,7 @@ class AgentOutput:
     supporting_evidence: list[dict]
     data_sources: list[str]
     execution_time_ms: int = (
-        0  # always overwritten by BaseAgent.run_with_retry() after execute() returns;
+        0
     )
 
     error: str | None = None
@@ -71,7 +69,6 @@ class AgentOutput:
     feature_importance: dict[str, float] = field(default_factory=dict)
 
 
-# ─── Base Agent ───────────────────────────────────────────────────────────────
 
 
 class BaseAgent:
@@ -126,7 +123,6 @@ class BaseAgent:
         )
 
 
-# ─── Agent 1: Data Ingestion ──────────────────────────────────────────────────
 
 
 class DataIngestionAgent(BaseAgent):
@@ -140,7 +136,6 @@ class DataIngestionAgent(BaseAgent):
     async def execute(self, state: AgentState) -> AgentOutput:
         city = state["city"]
 
-        # Fetch latest readings with quality assessment
         result = await self.session.execute(
             text(
                 """
@@ -181,14 +176,12 @@ class DataIngestionAgent(BaseAgent):
                 data_sources=["CAAQMS TimescaleDB"],
             )
 
-        # Quality analysis
         good = sum(1 for r in raw_readings if r["quality_flag"] == "good")
         suspect = sum(1 for r in raw_readings if r["quality_flag"] == "suspect")
         missing = sum(1 for r in raw_readings if r["aqi"] is None)
         total = len(raw_readings)
         quality_ratio = good / total if total > 0 else 0
 
-        # Impute missing values using nearest-station average
         avg_aqi = sum(r["aqi"] for r in raw_readings if r["aqi"] is not None) / max(
             good + suspect, 1
         )
@@ -197,10 +190,8 @@ class DataIngestionAgent(BaseAgent):
                 r["aqi"] = round(avg_aqi)
                 r["imputed"] = True
 
-        # Fetch Open-Meteo weather if available (free, no key)
         weather_context = await self._fetch_weather(city)
 
-        # Maintenance alerts
         maintenance_alerts = [
             {"station": r["name"], "score": r["maintenance_score"]}
             for r in raw_readings
@@ -283,7 +274,6 @@ class DataIngestionAgent(BaseAgent):
         return {}
 
 
-# ─── Agent 2: Forecast ────────────────────────────────────────────────────────
 
 
 class ForecastAgent(BaseAgent):
@@ -299,10 +289,8 @@ class ForecastAgent(BaseAgent):
         ward_id = state.get("ward_id")
         ingestion = state.get("ingestion_result") or {}
 
-        # Load most recent trained model if available
         model = self._load_model()
 
-        # Get current ward AQIs
         where_clause = "AND s.ward_id = :ward" if ward_id else ""
         params: dict = {"city": city}
         if ward_id:
@@ -328,7 +316,6 @@ class ForecastAgent(BaseAgent):
         )
         ward_data = {row.ward_id: dict(row._mapping) for row in result}
 
-        # Get existing forecasts from DB
         fc_result = await self.session.execute(
             text(
                 f"""
@@ -349,11 +336,6 @@ class ForecastAgent(BaseAgent):
         )
         forecasts = [dict(row._mapping) for row in fc_result]
 
-        # Real cross-ward Gaussian plume dispersion (Pasquill-Gifford
-        # stability from actual wind speed + time of day, not a hardcoded
-        # class C) — see app.services.dispersion. Falls back to a
-        # no-op result when wind data or multi-ward AQI isn't available
-        # rather than fabricating a plausible-looking but arbitrary number.
         weather = ingestion.get("weather", {})
         dispersion = self._compute_dispersion(ward_id, ward_data, weather)
 
@@ -482,7 +464,7 @@ class ForecastAgent(BaseAgent):
         }
         if target_ward not in ward_aqi:
             ward_aqi[target_ward] = (
-                80.0  # fallback so the target ward itself is still assessable
+                80.0
             )
 
         adjustment = DispersionModel().compute_ward_adjustment(
@@ -517,7 +499,6 @@ class ForecastAgent(BaseAgent):
         }
 
 
-# ─── Agent 3: Pollution Attribution ──────────────────────────────────────────
 
 
 class AttributionAgent(BaseAgent):
@@ -532,7 +513,6 @@ class AttributionAgent(BaseAgent):
         city = state["city"]
         ward_id = state.get("ward_id")
 
-        # Get latest attributions from DB
         where = "AND ward_id = :ward" if ward_id else ""
         params: dict = {"city": city}
         if ward_id:
@@ -557,7 +537,6 @@ class AttributionAgent(BaseAgent):
         )
         attributions = [dict(row._mapping) for row in result]
 
-        # Get emission sources with violations
         sources_result = await self.session.execute(
             text(
                 f"""
@@ -586,7 +565,6 @@ class AttributionAgent(BaseAgent):
                 data_sources=["Emission source database"],
             )
 
-        # Aggregate across wards
         avg = {
             k: 0.0
             for k in [
@@ -610,7 +588,6 @@ class AttributionAgent(BaseAgent):
             sum(float(a.get("overall_confidence") or 0) for a in attributions) / n
         )
 
-        # Violation hotspots
         hotspots = [s for s in sources if s.get("violation_count", 0) >= 3]
 
         alternatives = [
@@ -678,7 +655,6 @@ class AttributionAgent(BaseAgent):
         )
 
 
-# ─── Agent 4: Enforcement Recommendation ─────────────────────────────────────
 
 
 class EnforcementAgent(BaseAgent):
@@ -694,7 +670,6 @@ class EnforcementAgent(BaseAgent):
         attribution = state.get("attribution_result") or {}
         anomaly_result = await self._get_anomalies(city)
 
-        # Get pending enforcements
         result = await self.session.execute(
             text(
                 """
@@ -713,7 +688,6 @@ class EnforcementAgent(BaseAgent):
         )
         pending = [dict(row._mapping) for row in result]
 
-        # Generate new recommendations from hotspots + attribution
         hotspots = attribution.get("data", {}).get("hotspots", [])
         new_recommendations = []
         for hs in hotspots[:3]:
@@ -735,7 +709,6 @@ class EnforcementAgent(BaseAgent):
                 }
             )
 
-        # Rank all actions by priority
         all_ranked = sorted(
             pending + new_recommendations,
             key=lambda x: float(x.get("priority_score", 0)),
@@ -804,7 +777,6 @@ class EnforcementAgent(BaseAgent):
         return [dict(row._mapping) for row in result]
 
 
-# ─── Agent 5: Citizen Advisory ────────────────────────────────────────────────
 
 
 class CitizenAdvisoryAgent(BaseAgent):
@@ -831,7 +803,6 @@ class CitizenAdvisoryAgent(BaseAgent):
         forecast = state.get("forecast_result") or {}
         forecast_data = forecast.get("data", {})
 
-        # Get recent alerts sent
         result = await self.session.execute(
             text(
                 """
@@ -846,22 +817,14 @@ class CitizenAdvisoryAgent(BaseAgent):
         )
         recent_alerts = [dict(row._mapping) for row in result]
 
-        # Identify wards needing alerts from forecast
         peak_aqi = forecast_data.get("peak_aqi", 0)
         peak_ward = forecast_data.get("peak_ward")
         forecasts = forecast_data.get("forecasts", [])
 
-        # Find wards above threshold in the next 12 hours only. Previously
-        # `fts`/forecast_timestamp was parsed but never actually used to
-        # filter — every forecast entry regardless of lookahead (up to 72h)
-        # was being checked, so an alert could fire based on a breach
-        # predicted three days out and labeled as an imminent warning.
         alert_wards: dict[str, int] = {}
         for fc in forecasts:
             hours_ahead = fc.get("hours_ahead")
             if hours_ahead is None:
-                # Fall back to comparing forecast_timestamp against now if
-                # hours_ahead isn't present in this forecast's shape.
                 fts = fc.get("forecast_timestamp")
                 if fts is None:
                     continue
@@ -886,7 +849,6 @@ class CitizenAdvisoryAgent(BaseAgent):
             ):
                 alert_wards[ward] = aqi
 
-        # Filter already-alerted wards
         already_alerted = {a["ward_id"] for a in recent_alerts}
         new_alert_wards = {
             w: aqi for w, aqi in alert_wards.items() if w not in already_alerted
@@ -953,7 +915,6 @@ class CitizenAdvisoryAgent(BaseAgent):
         return actions.get(risk, "Monitor air quality alerts.")
 
 
-# ─── Agent 6: Policy Analytics ────────────────────────────────────────────────
 
 
 class PolicyAnalyticsAgent(BaseAgent):
@@ -967,7 +928,6 @@ class PolicyAnalyticsAgent(BaseAgent):
     async def execute(self, state: AgentState) -> AgentOutput:
         city = state["city"]
 
-        # Intervention outcomes
         result = await self.session.execute(
             text(
                 """
@@ -983,7 +943,6 @@ class PolicyAnalyticsAgent(BaseAgent):
         )
         outcomes = [dict(row._mapping) for row in result]
 
-        # Policy snapshots across cities
         result2 = await self.session.execute(
             text(
                 """
@@ -997,7 +956,6 @@ class PolicyAnalyticsAgent(BaseAgent):
         )
         policies = [dict(row._mapping) for row in result2]
 
-        # Find best comparable policy for this city
         comparable = [
             p for p in policies if p["comparable_city_ref"] == city or p["city"] != city
         ]
@@ -1012,7 +970,6 @@ class PolicyAnalyticsAgent(BaseAgent):
         )
         total_carbon = sum(float(o.get("carbon_saved_kg") or 0) for o in outcomes)
 
-        # City comparison
         result3 = await self.session.execute(
             text(
                 """
@@ -1084,7 +1041,6 @@ class PolicyAnalyticsAgent(BaseAgent):
         )
 
 
-# ─── Orchestrator ─────────────────────────────────────────────────────────────
 
 
 class AirQualityOrchestrator:
@@ -1144,7 +1100,6 @@ class AirQualityOrchestrator:
             "policy",
         ]
 
-        # Run ingestion first (other agents depend on it)
         if "ingestion" in pipeline:
             output = await self.agents["ingestion"].run_with_retry(state)
             state["ingestion_result"] = {"success": output.success, "data": output.data}
@@ -1155,7 +1110,6 @@ class AirQualityOrchestrator:
             if output.error:
                 state["errors"].append(f"ingestion: {output.error}")
 
-        # Run forecast + attribution in parallel (both depend on ingestion)
         parallel_agents = [a for a in ["forecast", "attribution"] if a in pipeline]
         if parallel_agents:
             results = await asyncio.gather(
@@ -1176,7 +1130,6 @@ class AirQualityOrchestrator:
                 if output.error:
                     state["errors"].append(f"{agent_name}: {output.error}")
 
-        # Run enforcement + advisory in parallel (depend on attribution + forecast)
         parallel2 = [a for a in ["enforcement", "advisory"] if a in pipeline]
         if parallel2:
             results2 = await asyncio.gather(
@@ -1194,7 +1147,6 @@ class AirQualityOrchestrator:
                 if output.error:
                     state["errors"].append(f"{agent_name}: {output.error}")
 
-        # Policy runs last
         if "policy" in pipeline:
             output = await self.agents["policy"].run_with_retry(state)
             state["policy_result"] = {"success": output.success, "data": output.data}
@@ -1203,7 +1155,6 @@ class AirQualityOrchestrator:
             if output.error:
                 state["errors"].append(f"policy: {output.error}")
 
-        # Aggregate confidence (weighted average)
         scores = list(state["confidence_scores"].values())
         overall_confidence = sum(scores) / max(len(scores), 1) if scores else 0.0
 

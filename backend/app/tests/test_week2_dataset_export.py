@@ -61,7 +61,7 @@ def test_gap_report_flags_missing_weather_and_short_span():
         "avg_wind": 0.0,
     }
     assert r["weather_usable_for_training"] is False
-    assert r["meets_min_days"] is False  # 48 h << 90 days — never claimed
+    assert r["meets_min_days"] is False
 
 
 def test_empty_frame_is_reported_not_crashed():
@@ -127,7 +127,7 @@ async def test_fetch_hourly_frame_filters_flags_and_aggregates_in_utc(test_engin
         s.add_all(
             [
                 rd(0, 100, "good"),
-                rd(30, 120, "good"),  # same hour -> mean 110
+                rd(30, 120, "good"),
                 rd(70, 999, "synthetic"),
                 rd(80, 888, "stale"),
                 rd(90, 777, "invalid"),
@@ -142,4 +142,4 @@ async def test_fetch_hourly_frame_filters_flags_and_aggregates_in_utc(test_engin
     assert pd.Timestamp(df.iloc[0]["hour"]) == pd.Timestamp("2026-03-01 10:00:00")
     assert flags == {"good": 2, "invalid": 1, "stale": 1, "synthetic": 1}
     assert wards == ["W01"]
-    assert pd.isna(df.iloc[0]["avg_temp"])  # weather NULL is preserved, not invented
+    assert pd.isna(df.iloc[0]["avg_temp"])

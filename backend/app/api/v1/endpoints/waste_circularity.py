@@ -47,10 +47,6 @@ async def get_waste_circularity(
     station_repo = MonitoringStationRepository(session)
     stations = await station_repo.get_active_by_city(city)
 
-    # The environmental intelligence UI must be scoped to wards represented
-    # by the current monitoring network. Do not resurrect W07/W08 (or other
-    # historical ward rows) merely because old demographic records remain in
-    # the database.
     ward_ids = sorted({s.ward_id for s in stations if s.ward_id})
 
     scores: list[CircularityScoreResponse] = []

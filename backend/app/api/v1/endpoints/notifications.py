@@ -51,7 +51,7 @@ async def _ivr_twiml_response(
 
 
 @router.post(
-    "/ivr/{alert_id}",  # Twilio's default for calls.create(url=...) is POST
+    "/ivr/{alert_id}",
     dependencies=[Depends(require_valid_twilio_signature)],
 )
 async def ivr_twiml_webhook_post(

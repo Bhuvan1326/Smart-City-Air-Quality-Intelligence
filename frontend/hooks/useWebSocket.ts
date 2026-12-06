@@ -14,11 +14,6 @@ export function useWebSocket(city: string) {
   const [lastMessage, setLastMessage] = useState<WSMessage | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const reconnectTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // Guards against scheduling a reconnect after an intentional close
-  // (component unmount / effect cleanup / navigation). Without this, the
-  // socket's own onclose handler fires for BOTH unexpected drops and
-  // intentional closes, so an unmount would otherwise still queue a
-  // reconnect timer and open a duplicate/leaked connection later.
   const intentionalCloseRef = useRef(false);
 
   const connect = useCallback(() => {
@@ -27,9 +22,6 @@ export function useWebSocket(city: string) {
 
     intentionalCloseRef.current = false;
 
-    // In production the browser cannot reach the local development server.
-    // Prefer the explicit WebSocket URL, otherwise derive ws/wss from the
-    // configured backend URL used by the frontend API proxy.
     const configuredBase =
       process.env.NEXT_PUBLIC_WS_URL?.trim() ||
       process.env.NEXT_PUBLIC_API_URL?.trim();
@@ -55,7 +47,6 @@ export function useWebSocket(city: string) {
     ws.onclose = () => {
       setIsConnected(false);
       if (intentionalCloseRef.current) {
-        // Cleanup/unmount initiated this close — do not reconnect.
         return;
       }
       reconnectTimeout.current = setTimeout(connect, 5000);

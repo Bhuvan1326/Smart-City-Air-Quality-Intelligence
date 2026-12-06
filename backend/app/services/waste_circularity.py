@@ -41,7 +41,7 @@ METHODOLOGY = (
     "distinguishing reuse from recycling."
 )
 
-_MUNICIPAL_DATA_STALE_AFTER_DAYS = 400  # a periodic (roughly annual) report
+_MUNICIPAL_DATA_STALE_AFTER_DAYS = 400
 
 
 @dataclass
@@ -97,7 +97,7 @@ def score_circularity(
     if landfill_pct is None:
         missing_fields.append("landfill_pct")
 
-    is_data_configured = len(missing_fields) < 5  # at least one real figure on file
+    is_data_configured = len(missing_fields) < 5
 
     recovery_components = [v for v in (recycling_pct, composting_pct) if v is not None]
     recovery_rate_pct = (

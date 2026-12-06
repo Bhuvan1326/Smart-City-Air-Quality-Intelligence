@@ -8,9 +8,6 @@ import { FuelMixChart } from "@/components/features/FuelMixChart";
 import { RenewableTrendChart } from "@/components/features/RenewableTrendChart";
 import { Zap, Loader2, AlertTriangle, Info } from "lucide-react";
 
-// Approximate city-center coordinates — same convention used elsewhere in
-// this dashboard (see e.g. LocationRecommendations.tsx, heatmap/page.tsx)
-// as the query location, not a claimed precise sensor position.
 const CITY_CENTERS: Record<string, { lat: number; lon: number }> = {
   Pune: { lat: 18.5204, lon: 73.8567 },
 };

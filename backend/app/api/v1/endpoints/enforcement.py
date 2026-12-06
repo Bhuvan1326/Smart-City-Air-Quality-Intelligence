@@ -87,7 +87,6 @@ async def list_enforcement_actions(
 ) -> APIResponse[PaginatedResponse[EnforcementActionResponse]]:
     query = select(EnforcementAction).where(EnforcementAction.is_deleted.is_(False))
 
-    # Field inspectors only see their own actions
     if current_user.role == UserRole.FIELD_INSPECTOR:
         query = query.where(EnforcementAction.officer_id == current_user.id)
     elif city:
@@ -260,8 +259,6 @@ async def submit_inspection_evidence(
     storage = EvidenceStorage()
 
     if was_duplicate:
-        # Same submission replayed (retry after a lost response) — return
-        # the already-saved result instead of saving the photos again.
         logger.info(
             "evidence.duplicate_submission_ignored",
             action_id=str(action_id),

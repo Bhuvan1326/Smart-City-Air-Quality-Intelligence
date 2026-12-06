@@ -43,7 +43,7 @@ async def test_nearby_recent_report_matches_existing_cluster():
         session,
         city="Pune",
         issue_type="pothole",
-        latitude=18.5205,  # ~11m away
+        latitude=18.5205,
         longitude=73.8567,
         now=now,
     )
@@ -61,7 +61,7 @@ async def test_far_away_report_does_not_match():
         session,
         city="Pune",
         issue_type="pothole",
-        latitude=18.60,  # far away
+        latitude=18.60,
         longitude=73.95,
         now=now,
     )

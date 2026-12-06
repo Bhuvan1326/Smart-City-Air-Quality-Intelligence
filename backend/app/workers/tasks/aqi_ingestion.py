@@ -108,11 +108,6 @@ ALL_STATIONS = {
     "Mumbai": MUMBAI_STATIONS,
 }
 
-# GET /api/v1/aqi/live?city=Pune now bypasses this dict entirely and reads
-# only the canonical real OpenAQ-matched stations (see get_live_aqi in
-# app/api/v1/endpoints/aqi.py) — ALL_STATIONS["Pune"] remains here only so
-# fetch_live_aqi_all_cities keeps refreshing the ward fixtures for the
-# other, unrelated features listed above.
 
 
 def _sub_index(
@@ -129,9 +124,6 @@ def _sub_index(
     return None
 
 
-# CPCB-style (Indian NAAQS) breakpoint bands per pollutant. PM2.5's table
-# matches the one already used by this project; the others complete the
-# same methodology for pollutants the pipeline already collects.
 _PM25_BREAKPOINTS = [
     (0, 30, 0, 50),
     (30, 60, 51, 100),
@@ -164,7 +156,7 @@ _SO2_BREAKPOINTS = [
     (800, 1600, 301, 400),
     (1600, 2100, 401, 500),
 ]
-_CO_BREAKPOINTS = [  # mg/m^3
+_CO_BREAKPOINTS = [
     (0, 1, 0, 50),
     (1, 2, 51, 100),
     (2, 10, 101, 200),
@@ -188,8 +180,6 @@ def _calculate_aqi_from_pm25(pm25: float) -> int | None:
     `calculate_overall_aqi` when other pollutants are available (BUG 017 —
     the true AQI is the max sub-index across all monitored pollutants,
     not PM2.5 alone)."""
-    # NB: not `... or 500` — a PM2.5 of 0 has sub-index 0 (falsy) and must not
-    # become 500. Returns None when the value has no valid sub-index.
     return _sub_index(pm25, _PM25_BREAKPOINTS)
 
 
@@ -218,9 +208,6 @@ def calculate_overall_aqi(
     ]
     valid = [c for c in candidates if c is not None]
     if not valid:
-        # "No usable pollutant" is NOT the worst air quality. Previously this
-        # returned 500 (Severe), which turned a negative/invalid sensor value
-        # into a hazardous reading. Callers must treat None as "no valid AQI".
         return None
     return max(valid)
 
@@ -239,14 +226,12 @@ def _generate_realistic_reading(station: dict, hour: int) -> dict:
     reading for a ward fixture, no reading is written at all rather than
     a fabricated one.
     """
-    # Morning and evening traffic peaks
     traffic_factor = 1.0
     if 7 <= hour <= 10 or 17 <= hour <= 20:
         traffic_factor = 1.6
     elif 0 <= hour <= 5:
         traffic_factor = 0.6
 
-    # Industrial wards have higher baseline (Pimpri, Hadapsar)
     baseline_pm25 = 45.0
     if station["ward"] in ("W04", "W03"):
         baseline_pm25 = 75.0
@@ -343,7 +328,7 @@ async def _build_reading_for_station(
     compatibility with existing callers/tests but is unused now that
     there's no diurnal synthetic model to feed it into.
     """
-    del hour  # unused now that the synthetic fallback is gone
+    del hour
     if not openaq.is_configured():
         return None
 
@@ -361,8 +346,6 @@ async def _build_reading_for_station(
         o3=live.o3,
     )
     if aqi is None:
-        # No pollutant produced a valid sub-index (e.g. negative/invalid
-        # values). Never fabricate an AQI — skip like "no live data".
         logger.warning(
             "aqi_ingestion.no_valid_aqi_skipped",
             openaq_location_id=live.openaq_location_id,
@@ -429,17 +412,10 @@ async def _fetch_aqi_async():
                 station_id = code_to_id[s["code"]]
                 built = await _build_reading_for_station(s, hour)
                 if built is None:
-                    # No real OpenAQ observation for this ward fixture right
-                    # now — skip it entirely rather than fabricate one. The
-                    # station's last_data_at simply stays where it was, so
-                    # any consumer checking freshness sees it go stale.
                     skipped += 1
                     continue
                 data, quality_flag, raw = built
 
-                # D1: the reading's timestamp is the provider's observation
-                # time, never the fetch time. Without a valid observation
-                # time we cannot say how fresh the data is, so skip it.
                 observed_at = _observed_at_from_raw(raw)
                 if observed_at is None:
                     skipped += 1
@@ -452,8 +428,6 @@ async def _fetch_aqi_async():
                     )
                 )
                 if latest_ts is not None and observed_at <= latest_ts:
-                    # Same (or older) observation already stored: re-stamping
-                    # it as "now" would make a stale value look fresh.
                     skipped_not_new += 1
                     continue
 
@@ -491,16 +465,9 @@ async def _fetch_aqi_async():
     await engine.dispose()
 
 
-# ═══════════════════════════════════════════════════════════════════════
-# Real-time Pune Live AQI: the canonical authoritative stations, OpenAQ-only,
-# every 60 seconds, zero synthetic fallback. See app/services/
-# aqi_providers/pune_stations.py for the station registry and matching
-# logic. Completely separate station rows (station_code "PUNE_LIVE_*")
-# from the ward fixtures above — never conflated.
-# ═══════════════════════════════════════════════════════════════════════
 
 PUNE_LIVE_LOCK_KEY = "lock:aqi_ingestion:fetch_live_aqi_pune_stations"
-PUNE_LIVE_LOCK_TTL = 55  # seconds — just under the 60s beat interval
+PUNE_LIVE_LOCK_TTL = 55
 
 
 async def _get_pune_station_by_code(session, station_code: str):
@@ -607,8 +574,6 @@ async def _ensure_pune_station_row(
     lat, lon = coords.get("latitude"), coords.get("longitude")
     location_id = matched_location.get("id")
     if lat is None or lon is None or location_id is None:
-        # Can't place this on a map or poll it — treat as unresolved
-        # rather than persist a half-real row.
         return None
 
     station = existing_station
@@ -619,15 +584,6 @@ async def _ensure_pune_station_row(
     )
     openaq_name = (matched_location.get("name") or spec.display_name).strip()
 
-    # Resolve the real ward from the station's authoritative OpenAQ
-    # coordinates — never trust the approximate search-seed ward. Only
-    # queried when we don't already have one, so a re-resolution that
-    # keeps hitting UNAVAILABLE doesn't spam ward_boundaries lookups.
-    # `station.ward_id` is only consulted when the station object
-    # actually carries that column (real MonitoringStation rows always
-    # do); callers that pass a stripped-down stand-in without a
-    # ward_id field are signalling ward assignment isn't part of that
-    # flow, so we leave it alone rather than guessing.
     if station is None:
         ward_id = None
         needs_ward_lookup = True
@@ -665,9 +621,6 @@ async def _ensure_pune_station_row(
         )
         session.add(station)
     else:
-        # Re-resolution (e.g. after an OpenAQ location id changed) —
-        # refresh the provider-sourced fields in place, never touch the
-        # stable local identity (id/station_code).
         station.latitude = float(lat)
         station.longitude = float(lon)
         station.geometry = WKTElement(f"POINT({lon} {lat})", srid=4326)
@@ -705,7 +658,7 @@ async def _acquire_pune_live_lock() -> bool:
         return bool(acquired)
     except Exception as e:
         logger.warning("aqi_ingestion.pune_live_lock_error", error=str(e))
-        return True  # fail open — a missed lock is safer than a stuck pipeline
+        return True
 
 
 async def _release_pune_live_lock() -> None:
@@ -747,21 +700,6 @@ async def _fetch_pune_live_stations_async() -> dict:
             await _retire_legacy_pune_live_stations(session)
             await session.commit()
             for spec in pune_stations.REQUIRED_STATIONS:
-                # Each station gets its own commit/rollback boundary
-                # (rather than one shared transaction committed once at
-                # the end). This was found during production-readiness
-                # review to matter for real correctness, not just style:
-                # a later station's IntegrityError (e.g. a duplicate
-                # OpenAQ location id) requires a session-level
-                # `rollback()` to fully recover in this SQLAlchemy/
-                # asyncpg combination — a bare SAVEPOINT
-                # (`session.begin_nested()`) turned out not to be
-                # sufficient on its own. If every station shared one
-                # uncommitted transaction, that `rollback()` would
-                # silently discard every earlier station's
-                # already-flushed-but-uncommitted work too — turning one
-                # bad match into six lost readings. Committing per
-                # station makes each one's blast radius strictly its own.
                 try:
                     status = await _ingest_one_pune_station(
                         session, spec, candidate_cache
@@ -820,12 +758,6 @@ async def _try_reresolve_pune_station(session, spec, station):
         )
 
     if rematch is None or rematch.get("id") == stuck_location_id:
-        # Nothing better available on this attempt — keep polling the
-        # existing location (never fabricate, never guess), but restart
-        # the cooldown clock so this comparatively expensive search
-        # endpoint isn't re-hit on every single 60s tick while stuck;
-        # the next attempt waits another full
-        # PUNE_LIVE_RERESOLUTION_STALE_HOURS window.
         station.openaq_location_stale_since = datetime.now(UTC)
         return station, None
 
@@ -845,11 +777,6 @@ async def _try_reresolve_pune_station(session, spec, station):
     try:
         await session.flush()
     except IntegrityError:
-        # Same reasoning as the initial-resolution conflict handling
-        # above: a full rollback (not just a SAVEPOINT) is required to
-        # leave the session usable, and it only discards this station's
-        # own not-yet-committed work since each station commits
-        # independently (see _fetch_pune_live_stations_async).
         await session.rollback()
         logger.error(
             "aqi_ingestion.pune_station_reresolution_conflict",
@@ -869,9 +796,6 @@ async def _ingest_one_pune_station(
     station = await _get_pune_station_by_code(session, spec.station_code)
     had_station_row = station is not None
 
-    # Step 1: resolve station -> OpenAQ location, only if not already
-    # cached on the row. This is the only part of the loop that ever
-    # calls the (comparatively expensive) location-search endpoint.
     if station is None or station.openaq_location_id is None:
         candidates = await _search_pune_candidates(spec, candidate_cache)
         if not candidates:
@@ -886,24 +810,6 @@ async def _ingest_one_pune_station(
         )
         if station is None:
             return "unresolved_invalid_location_data"
-        # Make the new/updated row's id visible for the reading insert
-        # below without waiting for the caller's end-of-station commit.
-        #
-        # If this violates the openaq_location_id uniqueness constraint
-        # from migration 020_pune_live_stations (e.g. two required
-        # stations' searches both matched the same OpenAQ location), we
-        # must fully `session.rollback()` — not just recover a SAVEPOINT
-        # — to leave the session usable again; verified directly against
-        # real Postgres/asyncpg while investigating this exact scenario
-        # (a bare `session.begin_nested()` around the flush was NOT
-        # sufficient to reset the session here). Because the caller
-        # (_fetch_pune_live_stations_async) now commits/rolls back once
-        # per station rather than batching all six into one shared
-        # transaction, this rollback's blast radius is only this
-        # station's own not-yet-committed work — it cannot discard an
-        # earlier station's already-committed reading. See
-        # test_aqi_pune_live.py::
-        # test_duplicate_openaq_location_conflict_does_not_poison_other_stations.
         try:
             await session.flush()
         except IntegrityError:
@@ -921,14 +827,6 @@ async def _ingest_one_pune_station(
                 )
                 return "unresolved_location_id_conflict"
 
-    # Step 1b: if this station's cached OpenAQ location has been failing
-    # to produce a current observation for longer than the configured
-    # re-resolution cooldown, try a DIFFERENT OpenAQ location before
-    # polling the same (likely dead/decommissioned) one yet again. Never
-    # runs on a station's first-ever resolution above (freshly
-    # created/updated rows have `openaq_location_stale_since` reset to
-    # None), and `getattr` tolerates test doubles that don't set the
-    # attribute at all.
     stale_since = getattr(station, "openaq_location_stale_since", None)
     if stale_since is not None:
         if stale_since.tzinfo is None:
@@ -941,43 +839,17 @@ async def _ingest_one_pune_station(
             if reresolution_outcome is not None:
                 return reresolution_outcome
 
-    # Step 2: fetch the latest real measurement for the resolved location
-    # (possibly just updated by re-resolution above). OpenAQ returns the
-    # newest observation currently available; even when it is old, it is a
-    # genuine provider observation and must be preserved with STALE quality.
     live = await openaq.fetch_location_reading(station.openaq_location_id, station.name)
     if live is None or all(
         v is None for v in (live.pm25, live.pm10, live.no2, live.so2, live.co, live.o3)
     ):
-        # OpenAQ returned no usable observation at all. Do not fabricate a
-        # reading. This is the only path that records the location as unable
-        # to provide an observation and allows the existing re-resolution
-        # mechanism to search for another valid station after its cooldown.
         if getattr(station, "openaq_location_stale_since", None) is None:
             station.openaq_location_stale_since = datetime.now(UTC)
         return "no_current_observation"
 
-    # An observation exists. A stale observation is still real provider data
-    # and is intentionally stored; only its quality flag changes. Because
-    # OpenAQ is responding with a real observation, clear the unresolved
-    # location marker.
     if getattr(station, "openaq_location_stale_since", None) is not None:
         station.openaq_location_stale_since = None
 
-    # Step 3: idempotent insert — only if this is a genuinely new
-    # provider observation for this station.
-    # Exclude synthetic/demo rows from the "is this a new observation"
-    # comparison (mirrors the same exclusion already used by
-    # `_ingest_india_station_batch_async` below). Without this, a
-    # demo/seed AQIReading stamped with the seeding wall-clock time (e.g.
-    # `quality_flag="synthetic"`, `timestamp=now()` at seed time) would
-    # permanently outrank every genuine OpenAQ observation — which is
-    # frequently minutes/hours/days old by the time it's fetched — so a
-    # real, valid, newly-fetched OpenAQ reading would never be judged
-    # "newer" than that leftover synthetic row and would never be
-    # persisted, even though OpenAQ keeps returning perfectly good data
-    # (this was the root cause of `readings_ingested` staying stuck at 0
-    # while `openaq.observation_accepted` kept firing).
     latest = await session.execute(
         select(AQIReading.timestamp)
         .where(
@@ -1001,8 +873,6 @@ async def _ingest_one_pune_station(
         o3=live.o3,
     )
     if is_new_observation and live_aqi is None:
-        # No valid sub-index (invalid sensor values): record nothing rather
-        # than a fabricated AQI.
         is_new_observation = False
         no_valid_aqi = True
     else:
@@ -1022,8 +892,6 @@ async def _ingest_one_pune_station(
             humidity=live.humidity,
             wind_speed=live.wind_speed,
             wind_direction=live.wind_direction,
-            # The provider's own observation timestamp — never local
-            # ingestion time (requirement 3/9).
             timestamp=live.observed_at,
             latitude=station.latitude,
             longitude=station.longitude,
@@ -1045,16 +913,6 @@ async def _ingest_one_pune_station(
         try:
             await session.flush()
         except IntegrityError:
-            # Race with another concurrent run (or the 60s beat
-            # overlapping a slow-running previous tick) that inserted
-            # the exact same (station_id, timestamp) first — the unique
-            # index from migration 020_pune_live_stations caught it. Not
-            # an error condition — someone else already recorded this
-            # exact observation. `session.rollback()` (not just a
-            # SAVEPOINT — see the station-resolution step above for why)
-            # is safe here: this station's transaction hasn't committed
-            # anything else yet, so nothing besides this failed insert
-            # attempt is discarded.
             await session.rollback()
             outcome = "duplicate_observation_skipped"
         else:
@@ -1102,12 +960,6 @@ def _city_for_location(location) -> str | None:
     return f"OpenAQ {location.openaq_location_id}"
 
 
-# station_codes that must never be overwritten by generic India-wide
-# OpenAQ discovery — these rows are curated/managed exclusively by
-# `_ensure_pune_station_row`. Discovery can still discover the *same*
-# openaq_location_id (OpenAQ has no way to know it's "already ours"); when
-# that happens the existing row must be reused as-is, never duplicated and
-# never repainted with generic discovery metadata.
 _CURATED_OPENAQ_STATION_CODES = frozenset(
     spec.station_code for spec in pune_stations.REQUIRED_STATIONS
 )
@@ -1152,10 +1004,6 @@ def _normalize_discovered_location(location) -> dict | None:
     state = state.strip()[:_MAX_STATE_LENGTH] if isinstance(state, str) else None
     state = state or None
     if state is None:
-        # OpenAQ v3 does not expose state — derive it from verified
-        # coordinates against real state boundaries instead of
-        # guessing from locality/name. Returns None when the point
-        # falls outside every boundary (unknown stays unknown).
         from app.services.india_state_lookup import lookup_state
 
         state = lookup_state(lat, lon)
@@ -1210,9 +1058,6 @@ async def _ensure_discovered_station(session, location) -> tuple[object | None, 
     if row is not None:
         station_id, station_code = row
         if station_code in _CURATED_OPENAQ_STATION_CODES:
-            # Never replace curated Pune configuration with generic
-            # discovery data — this row is already fully managed by
-            # `_ensure_pune_station_row`.
             return station_id, "curated_preserved"
         if station_code in pune_stations.RETIRED_STATION_CODES:
             return station_id, "retired_preserved"
@@ -1266,10 +1111,6 @@ async def _ensure_discovered_station(session, location) -> tuple[object | None, 
         ),
     )
     session.add(station)
-    # Flush (not just add) so a real constraint/data violation for this
-    # specific location raises here, inside the caller's per-location
-    # SAVEPOINT, rather than surfacing later at the page-level commit
-    # where it would roll back every other station from this page too.
     await session.flush()
     return station.id, "created"
 
@@ -1323,10 +1164,6 @@ async def _discover_india_locations_async(
             for page in range(1, max_pages + 1):
                 page_result = None
                 for attempt in range(_INDIA_DISCOVERY_PAGE_RETRY_ATTEMPTS + 1):
-                    # A transient (network/5xx) page failure is worth a
-                    # bounded retry; a location that fails *validation*
-                    # is a permanent error handled per-location below and
-                    # never reaches this retry loop.
                     page_result = await openaq.fetch_country_locations(
                         page=page, limit=page_size
                     )
@@ -1391,7 +1228,7 @@ async def _discover_india_locations_async(
                     elif outcome == "updated":
                         page_updated += 1
                         summary["stations_updated"] += 1
-                    else:  # curated_preserved
+                    else:
                         page_existing += 1
                         summary["stations_existing"] += 1
 
@@ -1466,10 +1303,6 @@ def _india_openaq_station_conditions():
     return (
         MonitoringStation.country == "India",
         MonitoringStation.station_type == "OpenAQ",
-        # Belt-and-suspenders alongside station_type == "OpenAQ": a
-        # station with no openaq_location_id has nothing for
-        # `openaq.fetch_location_reading` to poll, so it must never be
-        # selected for OpenAQ ingestion regardless of how it got tagged.
         MonitoringStation.openaq_location_id.isnot(None),
         MonitoringStation.is_active.is_(True),
         MonitoringStation.is_deleted.is_(False),
@@ -1554,20 +1387,8 @@ async def _ingest_india_station_batch_async(batch_size: int | None = None) -> di
         "stations_selected": 0,
         "readings_ingested": 0,
         "no_current_observation": 0,
-        # Distinct from `no_current_observation`: OpenAQ *did* return a
-        # usable observation, it's just the same one already on file (no
-        # newer timestamp yet). Without this counter, `india_ingestion.complete`
-        # showing `readings_ingested: 0` was indistinguishable in the logs
-        # from a batch where every station's observation was silently
-        # dropped for some other reason — the two look identical unless you
-        # go find each station's own per-station log line.
         "no_new_observation": 0,
         "duplicate_observation_skipped": 0,
-        # Counts readings that WERE inserted (a subset of
-        # readings_ingested) but whose OpenAQ observation was already
-        # stale at ingest time (see openaq.LiveReading.is_stale) — kept
-        # distinct from `no_current_observation`/`no_new_observation`,
-        # which mean no usable/no newer observation existed at all.
         "stale_count": 0,
         "errors": 0,
     }
@@ -1591,11 +1412,6 @@ async def _ingest_india_station_batch_async(batch_size: int | None = None) -> di
                     live = await openaq.fetch_location_reading(
                         station.openaq_location_id, station.name
                     )
-                    # Any of the six mapped pollutants is enough to accept
-                    # the observation — requiring pm25 specifically meant a
-                    # station reporting only e.g. pm10/no2 was wrongly
-                    # treated as having "no current observation" even
-                    # though OpenAQ returned a perfectly usable reading.
                     if live is None or all(
                         v is None
                         for v in (
@@ -1637,7 +1453,6 @@ async def _ingest_india_station_batch_async(batch_size: int | None = None) -> di
                         o3=live.o3,
                     )
                     if is_new_observation and live_aqi is None:
-                        # Invalid sensor values: no valid AQI -> record nothing.
                         is_new_observation = False
                         outcome = "no_valid_aqi_skipped"
 
@@ -1681,11 +1496,6 @@ async def _ingest_india_station_batch_async(batch_size: int | None = None) -> di
                         try:
                             await session.flush()
                         except IntegrityError:
-                            # Same race as the six-station path: another
-                            # concurrent run (or an overlapping slow tick)
-                            # already inserted this exact (station_id,
-                            # timestamp) observation first. Not an error —
-                            # someone else already recorded it.
                             await session.rollback()
                             outcome = "duplicate_observation_skipped"
                             summary["duplicate_observation_skipped"] += 1
@@ -1727,21 +1537,12 @@ async def _ingest_india_station_batch_async(batch_size: int | None = None) -> di
                         station_code=station.station_code,
                         error=str(exc),
                     )
-                    # Advance the cursor even on failure — otherwise a
-                    # station that reliably errors (a bad OpenAQ id, a
-                    # transient parsing issue, ...) would get selected
-                    # first in every subsequent batch forever, starving
-                    # every station after it in the ordering from ever
-                    # being ingested.
                     await redis.set(INDIA_AQI_CURSOR_KEY, station.station_code)
 
             cursor_after = await redis.get(INDIA_AQI_CURSOR_KEY)
             try:
                 progress = await _get_india_ingestion_progress(session, cursor_after)
             except Exception as exc:
-                # Progress accounting is diagnostic, not load-bearing —
-                # never let a failure here (e.g. a transient DB hiccup)
-                # affect a batch that otherwise ingested successfully.
                 logger.warning("india_ingestion.progress_query_failed", error=str(exc))
                 progress = {
                     "total_stations": None,
@@ -1751,10 +1552,6 @@ async def _ingest_india_station_batch_async(batch_size: int | None = None) -> di
             summary.update(progress)
             summary["cursor"] = cursor_after
 
-            # Single source of truth for batch-completion progress —
-            # required fields per the India OpenAQ backfill spec so a
-            # batch's outcome and the backfill's overall progress can be
-            # read off one log line without cross-referencing others.
             logger.info(
                 "india_batch_complete",
                 batch_size=batch_size,

@@ -61,21 +61,13 @@ async def get_pune_live_stations(session: AsyncSession) -> list[MonitoringStatio
 
 @dataclass
 class CurrentPuneAQI:
-    # False when NONE of the authoritative stations currently have a
-    # reliable (live/recent, non-synthetic) reading — callers must show an
-    # explicit "current data unavailable" state rather than falling back
-    # to a stale/demo number.
     available: bool
     avg_aqi: float | None = None
     avg_pm25: float | None = None
-    # Station codes that actually contributed a reliable reading, e.g.
-    # ["PUNE_LIVE_SPPU", "PUNE_LIVE_HADAPSAR"].
     contributing_stations: list[str] = field(default_factory=list)
-    # Ward ids covered by the contributing stations (derived from the
-    # authoritative stations' own `ward_id`, never guessed).
     wards: list[str] = field(default_factory=list)
     total_stations: int = len(pune_stations.REQUIRED_STATIONS)
-    reason: str | None = None  # populated when available is False
+    reason: str | None = None
 
 
 async def get_pune_live_station_readings(

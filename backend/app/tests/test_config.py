@@ -52,7 +52,7 @@ def test_openaq_base_url_blank_falls_back_to_default_after_sanitizing():
     assert s.OPENAQ_BASE_URL == "https://api.openaq.org/v3"
 
 
-_VALID_PRODUCTION_SECRET_KEY = "a" * 40  # unique, random-looking, 32+ chars
+_VALID_PRODUCTION_SECRET_KEY = "a" * 40
 
 
 def test_production_missing_secret_key_fails():

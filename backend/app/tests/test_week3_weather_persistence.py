@@ -79,7 +79,7 @@ class TestMapOpenMeteoHourly:
         rows = _map(
             _payload(
                 ["2026-01-10T00:00", "2026-01-10T01:00"],
-                temperature_2m=[20.0],  # shorter than time
+                temperature_2m=[20.0],
             )
         )
         assert len(rows) == 2
@@ -167,8 +167,6 @@ class TestPersistWeatherRows:
             )
         ).all()
         assert flags == [(False, None), (False, None)]
-        # Re-ingest the same hours with revised forecast values — must
-        # update, not duplicate (uq_weather_city_time_source).
         revised = _map(
             _payload(
                 ["2026-01-10T00:00", "2026-01-10T01:00"],

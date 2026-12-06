@@ -4,14 +4,6 @@ import { memo, useMemo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { cn, OVERVIEW_SUMMARY_BANDS } from "@/lib/utils";
 
-/**
- * Ward counts per air-quality band, keyed exactly as the API returns them.
- *
- * The overview endpoint uses five buckets that do not match the six published
- * AQI bands — there is no "sensitive groups" bucket and its "Unhealthy" spans
- * 101-200. The ranges rendered here come from OVERVIEW_SUMMARY_BANDS so the
- * label always states the threshold the backend actually counted.
- */
 export interface WardDistributionProps {
   summary: Record<string, number>;
   className?: string;
@@ -28,9 +20,6 @@ export const WardDistribution = memo(function WardDistribution({
   const rows = useMemo(() => {
     const total = Object.values(summary).reduce((sum, n) => sum + n, 0);
 
-    // Preserve the API's key order rather than sorting by count: severity is
-    // the meaningful axis, and a reordering list would make the same city look
-    // different between two refetches.
     return {
       total,
       items: Object.entries(summary).map(([label, count]) => {
@@ -52,9 +41,6 @@ export const WardDistribution = memo(function WardDistribution({
 
   return (
     <div className={cn("space-y-5", className)}>
-      {/* Stacked proportional bar. One bar for the whole city reads as a
-          composition; five separate progress bars would read as five unrelated
-          measurements. */}
       <div
         className="flex h-2.5 w-full gap-px overflow-hidden rounded-full bg-muted"
         role="img"
@@ -78,8 +64,6 @@ export const WardDistribution = memo(function WardDistribution({
         ))}
       </div>
 
-      {/* Dividers instead of nested cards: these rows belong to the panel that
-          already frames them. */}
       <ul className="divide-y divide-border">
         {rows.items.map((item) => (
           <li

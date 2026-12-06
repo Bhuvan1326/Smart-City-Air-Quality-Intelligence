@@ -26,7 +26,6 @@ def _reading(aqi: int | None, minutes_ago: int = 5) -> AQIReading:
     )
 
 
-# Pune-ish coordinates
 ORIGIN = (18.50, 73.80)
 DEST = (18.56, 73.90)
 

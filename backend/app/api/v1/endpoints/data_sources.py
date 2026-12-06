@@ -63,7 +63,7 @@ async def get_data_sources_status(
                 ),
             ),
             weather=ProviderStatus(
-                configured=True,  # Open-Meteo requires no API key
+                configured=True,
                 note=(
                     "Open-Meteo is polled every 30 minutes but its response is "
                     "not yet persisted into AQI readings. The temperature/"

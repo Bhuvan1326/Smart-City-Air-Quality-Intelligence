@@ -45,8 +45,6 @@ class TestRequestIdValidation:
         assert _safe_request_id("a" * 65) != "a" * 65
 
     def test_rejects_log_injection(self):
-        # Newlines/control chars in a client header must never reach the log
-        # stream as a request_id.
         rid = _safe_request_id("abc\r\ninjected-log-line")
         assert "\r" not in rid and "\n" not in rid
 
@@ -58,7 +56,7 @@ class TestRequestIdValidation:
     def test_generates_for_missing(self):
         generated = _safe_request_id(None)
         assert len(generated) == 32
-        int(generated, 16)  # valid hex uuid
+        int(generated, 16)
 
 
 class TestCorrelationIdMiddleware:

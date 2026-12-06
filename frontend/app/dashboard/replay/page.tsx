@@ -22,13 +22,6 @@ const PUNE_WARD_POSITIONS: Record<string, { x: number; y: number; label: string 
   W08: { x: 330, y: 200, label: "Yerawada" },
 };
 
-/**
- * Named schematic positions only exist for Pune's fixture wards. For any
- * other city, lay out that city's *actual* ward ids (from the replay
- * frame data) on a generic grid instead of reusing Pune's positions/labels
- * — otherwise a non-Pune city would render with Pune place names attached
- * to wards that don't belong to it.
- */
 function wardPositionsFor(
   city: string,
   wardIds: string[]
@@ -126,7 +119,6 @@ export default function ReplayPage() {
         <div className="h-96 rounded-xl bg-muted animate-pulse" />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* SVG ward map */}
           <div className="lg:col-span-2 rounded-xl border border-border bg-card p-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-semibold text-sm">
@@ -140,10 +132,8 @@ export default function ReplayPage() {
             </div>
 
             <svg viewBox="0 0 500 450" className="w-full h-72 md:h-96">
-              {/* Background */}
               <rect width="500" height="450" fill="transparent" />
 
-              {/* Ward circles */}
               {Object.entries(wardPositions).map(([wardId, pos]) => {
                 const wardData = frame?.wards[wardId];
                 const aqi = wardData?.aqi ?? 0;
@@ -153,7 +143,6 @@ export default function ReplayPage() {
 
                 return (
                   <g key={wardId}>
-                    {/* Glow effect for high AQI */}
                     {aqi > 150 && (
                       <circle cx={pos.x} cy={pos.y} r={radius + 8} fill={color} opacity={0.15} />
                     )}
@@ -201,7 +190,6 @@ export default function ReplayPage() {
               })}
             </svg>
 
-            {/* AQI scale */}
             <div className="flex gap-3 justify-center mt-3 flex-wrap">
               {AQI_LEGEND.map(({ key, label, hex }) => (
                 <div key={key} className="flex items-center gap-1.5 text-xs">
@@ -212,7 +200,6 @@ export default function ReplayPage() {
             </div>
           </div>
 
-          {/* Ward AQI table for current frame */}
           <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="font-semibold text-sm mb-3">Ward Readings</h3>
             <div className="space-y-2 max-h-80 overflow-y-auto">
@@ -241,10 +228,8 @@ export default function ReplayPage() {
         </div>
       )}
 
-      {/* Playback controls */}
       <div className="rounded-xl border border-border bg-card p-4">
         <div className="flex items-center gap-4">
-          {/* Transport */}
           <div className="flex items-center gap-2">
             <button
               onClick={() => { setCurrentFrame(0); setPlaying(false); }}
@@ -267,7 +252,6 @@ export default function ReplayPage() {
             </button>
           </div>
 
-          {/* Scrubber */}
           <div className="flex-1">
             <input
               type="range"
@@ -286,7 +270,6 @@ export default function ReplayPage() {
             </div>
           </div>
 
-          {/* Speed control */}
           <div className="flex items-center gap-2">
             <Clock className="w-3.5 h-3.5 text-muted-foreground" />
             <select

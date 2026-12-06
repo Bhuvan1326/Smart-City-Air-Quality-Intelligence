@@ -29,14 +29,9 @@ import statistics
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-# Physically implausible AQI readings — used to flag stuck/faulty sensors.
 _MIN_PLAUSIBLE_AQI = 0
 _MAX_PLAUSIBLE_AQI = 999
-# A station reporting near-zero variance for a full day is almost certainly
-# stuck (flatlined), not experiencing genuinely constant air quality.
 _FLATLINE_STD_THRESHOLD = 1.5
-# CUSUM decision threshold, in baseline standard deviations, before a drift
-# is considered real rather than noise.
 _CUSUM_THRESHOLD_SIGMA = 4.0
 
 
@@ -45,13 +40,13 @@ class SensorHealthAssessment:
     station_id: str
     assessed_at: datetime
 
-    drift_score: float  # 0 (no drift) .. 1 (severe drift)
-    drift_direction: str  # "upward" | "downward" | "none"
-    failure_probability: float  # 0..1
-    maintenance_priority: str  # "routine" | "soon" | "urgent" | "critical"
-    maintenance_priority_score: float  # 0..100, for sorting
-    remaining_useful_life_days: int | None  # None if not degrading / insufficient data
-    confidence: float  # 0..1, based on sample size + estimate stability
+    drift_score: float
+    drift_direction: str
+    failure_probability: float
+    maintenance_priority: str
+    maintenance_priority_score: float
+    remaining_useful_life_days: int | None
+    confidence: float
 
     feature_importance: dict[str, float] = field(default_factory=dict)
     contributing_factors: list[str] = field(default_factory=list)
@@ -76,7 +71,7 @@ def _cusum_drift(
     if not daily_means or baseline_std <= 0:
         return 0.0, "none"
 
-    k = 0.5 * baseline_std  # allowance / slack, standard CUSUM tuning
+    k = 0.5 * baseline_std
     sh, sl = 0.0, 0.0
     max_sh, max_sl = 0.0, 0.0
     for x in daily_means:
@@ -168,7 +163,6 @@ class SensorMaintenancePredictor:
             f"stdev={std:.2f}, mean={mean:.1f}."
         )
 
-        # ── Drift detection (CUSUM against long-run baseline) ──────────────
         drift_score, drift_direction = 0.0, "none"
         if baseline_readings:
             baseline_vals = [
@@ -177,7 +171,6 @@ class SensorMaintenancePredictor:
             if len(baseline_vals) >= 10:
                 baseline_mean = statistics.fmean(baseline_vals)
                 baseline_std = statistics.pstdev(baseline_vals) or 1.0
-                # Group recent readings into daily means for CUSUM input.
                 by_day: dict[str, list[float]] = {}
                 for r in readings:
                     if r.get("aqi") is None:
@@ -198,8 +191,6 @@ class SensorMaintenancePredictor:
                     f"score={drift_score:.2f}, direction={drift_direction}."
                 )
 
-        # Alternative explanation: is this drift shared network-wide (real
-        # pollution event) rather than station-specific (sensor fault)?
         alt_explanations: list[str] = []
         network_wide = False
         if network_daily_means and len(network_daily_means) >= 3 and drift_score > 0.3:
@@ -211,7 +202,7 @@ class SensorMaintenancePredictor:
                     "The shift tracks the wider monitoring network, so this looks more like a "
                     "genuine city-wide pollution event than a station-specific sensor fault."
                 )
-                drift_score *= 0.4  # de-weight station-specific fault hypothesis
+                drift_score *= 0.4
                 reasoning.append(
                     "Drift correlates with network-wide trend — down-weighting fault likelihood."
                 )
@@ -222,9 +213,6 @@ class SensorMaintenancePredictor:
                 "pollution episode — check nearby stations before assuming hardware failure."
             )
 
-        # ── Failure probability (logistic blend of independent signals) ────
-        # Weights are hand-set and documented rather than learned, so every
-        # contribution is traceable.
         z = (
             -3.2
             + 4.0 * null_rate
@@ -242,10 +230,6 @@ class SensorMaintenancePredictor:
         }
         contributing_factors = [k for k, v in feature_importance.items() if v > 0.1]
 
-        # ── Remaining useful life ───────────────────────────────────────────
-        # Extrapolate the CUSUM drift trend to the point it would cross a
-        # "sensor considered unreliable" threshold. Only meaningful when
-        # there's an active, station-specific (not network-wide) drift.
         rul_days: int | None = None
         if drift_score > 0.05 and not network_wide and len(readings) >= 2:
             span_days = max(
@@ -265,13 +249,12 @@ class SensorMaintenancePredictor:
                 rul_days = max(1, round(remaining_headroom / drift_rate_per_day))
                 rul_days = min(
                     rul_days, 365
-                )  # cap — beyond a year the estimate isn't meaningful
+                )
                 reasoning.append(
                     f"Drift rate ≈{drift_rate_per_day:.4f}/day → est. {rul_days} days until the sensor "
                     "is likely to need recalibration."
                 )
 
-        # ── Maintenance priority ────────────────────────────────────────────
         priority_score = round(
             min(
                 100.0,
@@ -290,11 +273,7 @@ class SensorMaintenancePredictor:
         else:
             priority = "routine"
 
-        # ── Confidence ───────────────────────────────────────────────────────
-        # More samples and a non-flatlined signal → higher confidence in the
-        # estimate itself (distinct from failure_probability, which is the
-        # estimate).
-        sample_confidence = min(1.0, n / 48)  # 48 readings ≈ full day at 30-min cadence
+        sample_confidence = min(1.0, n / 48)
         confidence = round(
             max(0.3, sample_confidence * (0.5 if network_wide else 1.0)), 2
         )

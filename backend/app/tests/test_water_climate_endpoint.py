@@ -95,10 +95,6 @@ async def test_water_current_combines_live_weather_and_municipal_data(
 async def test_create_water_resource_requires_admin(
     client: AsyncClient, db_session: AsyncSession
 ):
-    # auth_headers (from the test_admin fixture) is itself an admin, so
-    # it can't be used to verify a 403 here — this test needs a
-    # genuinely non-admin (CITIZEN) user to confirm RequireAdmin
-    # actually rejects them.
     non_admin = User(
         email="non_admin_water_test@example.com",
         hashed_password=hash_password("NonAdmin@123"),
@@ -148,7 +144,6 @@ async def test_create_water_resource_allows_multiple_readings_per_city(
     )
     assert r2.status_code == 201
 
-    # Two distinct records should now exist for the same city.
     assert r1.json()["data"]["id"] != r2.json()["data"]["id"]
 
 

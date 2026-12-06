@@ -50,7 +50,6 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("seed.demo_users_skipped", env=settings.ENVIRONMENT)
 
-    # Seed the full demo dataset only in development.
     if not settings.is_production:
         try:
             from app.core.seeder import seed_all
@@ -59,7 +58,6 @@ async def lifespan(app: FastAPI):
         except Exception as e:
             logger.error("seed.failed", error=str(e))
 
-    # Warm up ML model registry
     try:
         from app.ml.inference import get_model_registry
 
@@ -80,14 +78,12 @@ app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description="AI-powered Urban Air Quality Intelligence Platform for Indian city administrations.",
-    # Public API docs are off in production unless ENABLE_API_DOCS=true (S8).
     docs_url="/docs" if settings.api_docs_enabled else None,
     redoc_url="/redoc" if settings.api_docs_enabled else None,
     openapi_url="/openapi.json" if settings.api_docs_enabled else None,
     lifespan=lifespan,
 )
 
-# Middleware order matters: outermost runs first on request, last on response
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
@@ -103,9 +99,6 @@ app.add_middleware(AuditLogMiddleware)
 app.add_middleware(RequestMetricsMiddleware)
 app.add_middleware(CorrelationIdMiddleware)
 
-# Evidence photos (see app.services.evidence_storage) — plain local disk, now
-# served only through an authenticated/signed route (app.api.media) instead of
-# a public static mount (Week 2 security fix S7).
 Path(settings.MEDIA_ROOT).mkdir(parents=True, exist_ok=True)
 app.include_router(media_router)
 
@@ -143,7 +136,6 @@ async def health_check():
     except Exception as e:
         checks["redis"] = health_error_label(e)
 
-    # Check ML model
     try:
         from app.ml.inference import get_model_registry
 

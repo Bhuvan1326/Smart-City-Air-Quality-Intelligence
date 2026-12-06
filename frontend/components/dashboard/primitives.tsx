@@ -4,15 +4,7 @@ import { memo, useEffect, useRef } from "react";
 import { animate, useMotionValue, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-/* ────────────────────────────────────────────────────────────────────────────
-   Surfaces
-   ──────────────────────────────────────────────────────────────────────────── */
 
-/**
- * The single elevated surface used across the overview. Elevation is present
- * only because these panels group otherwise-ambiguous telemetry; secondary
- * metrics deliberately use dividers instead of their own boxes.
- */
 export function Panel({
   className,
   children,
@@ -31,7 +23,6 @@ export function Panel({
   );
 }
 
-/** Uppercase micro-label that opens a panel or a metric group. */
 export function SectionLabel({
   children,
   className,
@@ -51,16 +42,7 @@ export function SectionLabel({
   );
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
-   Live status dot
-   ──────────────────────────────────────────────────────────────────────────── */
 
-/**
- * Solid core with an expanding halo behind it. The halo is a sibling rather
- * than a box-shadow so the motion is a pure transform, and it is suppressed
- * entirely when the feed is not live — a still dot for stale data is the
- * honest signal.
- */
 export const LiveDot = memo(function LiveDot({
   active = true,
   className,
@@ -78,26 +60,13 @@ export const LiveDot = memo(function LiveDot({
   );
 });
 
-/* ────────────────────────────────────────────────────────────────────────────
-   Animated figure
-   ──────────────────────────────────────────────────────────────────────────── */
 
 interface AnimatedNumberProps {
   value: number;
-  /** Decimal places to render. Defaults to integer output. */
   decimals?: number;
   className?: string;
 }
 
-/**
- * Counts a figure up to its value on mount and springs between values on
- * refetch.
- *
- * The tween runs entirely on a MotionValue and writes through a ref, so no
- * frame of the animation costs a React render. Memoized and isolated so a
- * parent refetch never re-mounts it. Server output is the final value, which
- * keeps the figure correct without JavaScript.
- */
 export const AnimatedNumber = memo(function AnimatedNumber({
   value,
   decimals = 0,
@@ -121,8 +90,6 @@ export const AnimatedNumber = memo(function AnimatedNumber({
       return;
     }
 
-    // Count up from zero on first paint; spring from the previous figure on
-    // every subsequent refetch so a changed metric is visibly a change.
     if (!mounted.current) {
       mounted.current = true;
       motionValue.jump(0);
@@ -145,19 +112,11 @@ export const AnimatedNumber = memo(function AnimatedNumber({
   );
 });
 
-/* ────────────────────────────────────────────────────────────────────────────
-   Loading / empty / error
-   ──────────────────────────────────────────────────────────────────────────── */
 
-/** Skeleton block sized to the real content it replaces, not a spinner. */
 export function SkeletonBlock({ className }: { className?: string }) {
   return <div className={cn("skeleton rounded-well", className)} />;
 }
 
-/**
- * In-panel fallback for a panel whose data is missing rather than loading.
- * Always states which city the gap applies to and what would fill it.
- */
 export function PanelEmpty({
   icon: Icon,
   title,

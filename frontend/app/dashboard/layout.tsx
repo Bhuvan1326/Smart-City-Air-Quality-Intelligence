@@ -41,8 +41,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             backgroundPosition: "78% 100%",
           }}
         />
-        {/* Very light top vignette only -- enough to settle the header row,
-            without flattening the image the way a fuller mask would. */}
         <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-background/70 to-transparent" />
       </div>
 

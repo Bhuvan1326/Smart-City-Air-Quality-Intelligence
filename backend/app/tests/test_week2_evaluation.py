@@ -60,7 +60,6 @@ def test_seasonal_naive_is_exact_on_a_perfectly_periodic_series():
     rows = {(r["model"], r["horizon_hours"]): r for r in res["rows"]}
     assert rows[("seasonal_naive_24h", 1)]["mae"] == pytest.approx(0.0, abs=1e-9)
     assert rows[("climatology", 6)]["mae"] == pytest.approx(0.0, abs=1e-9)
-    # persistence must be strictly worse on a sinusoid
     assert rows[("persistence", 6)]["mae"] > 1.0
 
 
@@ -83,7 +82,7 @@ def test_xgboost_reported_unavailable_when_weather_missing_not_invented():
     assert res["xgboost_available"] is False
     assert "weather" in res["xgboost_unavailable_reason"]
     assert all(r["model"] != "xgboost" for r in res["rows"])
-    assert any(r["model"] == "persistence" for r in res["rows"])  # baselines still run
+    assert any(r["model"] == "persistence" for r in res["rows"])
 
 
 def test_evaluation_is_deterministic():
@@ -116,10 +115,8 @@ def test_training_never_uses_rows_at_or_after_train_end():
     cutoff = START + pd.Timedelta(hours=24 * 7)
     poisoned.loc[
         poisoned["hour"] >= cutoff, "avg_aqi"
-    ] += 1000.0  # affects targets only
+    ] += 1000.0
     r = ev.evaluate(base, horizons=(1,), initial_train_hours=24 * 7, test_hours=24 * 7)
-    # climatology is built from training rows only, so its predictions for fold 0
-    # must not depend on post-train_end values: compare MAE sensitivity.
     rp = ev.evaluate(
         poisoned, horizons=(1,), initial_train_hours=24 * 7, test_hours=24 * 7
     )
@@ -127,4 +124,4 @@ def test_training_never_uses_rows_at_or_after_train_end():
     c1 = {x["model"]: x["mae"] for x in rp["rows"]}["climatology"]
     assert c1 == pytest.approx(
         c0 + 1000.0, rel=1e-6
-    )  # error shifts by exactly the poison
+    )

@@ -36,9 +36,6 @@ import httpx
 from app.core.config import settings
 from app.core.logging import logger
 
-# Evalscript computing NDVI + a simple bare-soil/construction index (NDBI-like)
-# and mean brightness in the thermal-adjacent SWIR band, averaged over the
-# queried polygon. Runs server-side on Sentinel Hub.
 _EVALSCRIPT = """
 //VERSION=3
 function setup() {
@@ -111,7 +108,7 @@ class SentinelHubClient:
     async def fetch_ward_indices(
         self,
         ward_id: str,
-        bbox: tuple[float, float, float, float],  # (min_lon, min_lat, max_lon, max_lat)
+        bbox: tuple[float, float, float, float],
         from_date: date,
         to_date: date,
     ) -> SatelliteBandSummary | None:

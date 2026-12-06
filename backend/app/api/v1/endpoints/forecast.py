@@ -38,7 +38,7 @@ async def get_city_forecast(
             ForecastGrid.is_deleted.is_(False),
         )
         .order_by(ForecastGrid.forecast_timestamp)
-        .limit(hours_ahead * 20)  # multiple wards per hour
+        .limit(hours_ahead * 20)
     )
     forecasts = list(result.scalars().all())
 
@@ -102,7 +102,7 @@ async def get_ward_forecast(
         for fc in live_result["forecasts"]:
             category, _ = get_aqi_category(fc["aqi_forecast"])
             fr = ForecastResponse(
-                id=uuid4(),  # not persisted — synthesized id for a point-in-time response
+                id=uuid4(),
                 city=city,
                 ward_id=ward_id,
                 forecast_timestamp=fc["forecast_timestamp"],
@@ -163,11 +163,6 @@ async def get_ward_forecast(
     forecasts = list(result.scalars().all())
 
     if not forecasts:
-        # Production-safe fallback: if the scheduled ForecastGrid has not
-        # populated this ward yet, compute a fresh forecast from genuinely
-        # current AQI observations instead of returning a misleading 404.
-        # If there is no current observation, compute_live_ward_forecast
-        # returns None and the API still reports that data is unavailable.
         live_result = await compute_live_ward_forecast(
             session, city=city, ward_id=ward_id, hours_ahead=72
         )

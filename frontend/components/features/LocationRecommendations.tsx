@@ -6,9 +6,6 @@ import { aqiApi } from "@/lib/api/services";
 import { DataFreshnessIndicator } from "@/components/features/DataFreshnessIndicator";
 import { MapPin, Loader2, Compass, Info, Navigation } from "lucide-react";
 
-// Approximate city-center coordinates, used as the default search origin
-// when we don't have the citizen's precise location. This is only a
-// starting point for the "nearby" radius search, not a claimed GPS fix.
 const CITY_CENTERS: Record<string, { lat: number; lon: number }> = {
   Pune: { lat: 18.5204, lon: 73.8567 },
 };

@@ -107,9 +107,6 @@ def test_missing_traffic_excluded_not_assumed_moderate():
         exposure_level=ExposureLevel.MODERATE,
         traffic_level=TrafficLevel.MODERATE,
     )
-    # Excluding an unavailable traffic reading must not score the same as
-    # a genuinely-observed MODERATE reading once other inputs shift the
-    # boundary (MODERATE traffic contributes +1 to the score).
     assert without_traffic.priority_score == with_moderate_traffic.priority_score - 1
 
 

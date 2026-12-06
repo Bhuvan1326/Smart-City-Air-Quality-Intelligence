@@ -60,8 +60,6 @@ def chronological_split(frame, test_fraction: float = 0.2):
     return frame[frame["hour"] < cut], frame[frame["hour"] >= cut]
 
 
-# Single source of truth for the model's input contract and hyperparameters,
-# shared by retraining (below) and walk-forward evaluation (app.ml.evaluation).
 FEATURE_SCHEMA_VERSION = "v1"
 FEATURE_COLUMNS = [
     "avg_aqi",
@@ -179,9 +177,6 @@ def _build_forecast_features(
     """
     is_weekend = int(day_of_week >= 5)
     is_industrial = int(ward in ("W04", "W03"))
-    # Placeholder climatology for Pune — used only because no hours-ahead
-    # weather forecast is available; a real deployment should replace this
-    # with an actual weather forecast feed (e.g. Open-Meteo's hourly forecast).
     placeholder_temp = 26.0
     placeholder_humidity = 55.0
     placeholder_wind = 3.0
@@ -236,7 +231,7 @@ def _statistical_forecast(
     forecasts = []
     now = datetime.now(UTC)
     recursive_aqi = (
-        current_aqi  # fed back in as "current_aqi" for the model at each step
+        current_aqi
     )
 
     for h in range(1, hours_ahead + 1):
@@ -244,7 +239,6 @@ def _statistical_forecast(
         hour = target_time.hour
         dow = target_time.weekday()
 
-        # Diurnal pattern: peaks at rush hours
         traffic_mult = 1.0
         if 7 <= hour <= 10 or 17 <= hour <= 20:
             traffic_mult = 1.4
@@ -260,9 +254,6 @@ def _statistical_forecast(
         model_weight = 0.0
         if model is not None:
             try:
-                # M4: the model was trained with the observation's OWN hour/dow.
-                # Aligned mode feeds t0+h-1 (the time of `recursive_aqi`);
-                # legacy mode feeds the target time (t0+h).
                 if settings.FORECAST_ALIGN_FEATURES_TO_ORIGIN:
                     origin = now + timedelta(hours=h - 1)
                     feat_hour, feat_dow = origin.hour, origin.weekday()
@@ -274,16 +265,12 @@ def _statistical_forecast(
                 model_aqi = float(model.predict(features)[0])
                 model_aqi = max(
                     10.0, min(model_aqi, 500.0)
-                )  # AQI is bounded 0-500; clip runaway recursive drift
-                # Model gets full weight at h=1 (least compounded error),
-                # decaying to the bounded statistical estimate by h=24 —
-                # beyond a day, an unconstrained recursive 1-step model's
-                # compounded error is no longer a trustworthy contribution.
+                )
                 model_weight = model_weight_for_horizon(h)
                 forecast_aqi = int(
                     model_aqi * model_weight + statistical_aqi * (1 - model_weight)
                 )
-                recursive_aqi = model_aqi  # next step's model input is this step's model output, not the blend
+                recursive_aqi = model_aqi
             except Exception as e:
                 logger.warning(
                     "forecast.model_predict_failed",
@@ -297,21 +284,14 @@ def _statistical_forecast(
             forecast_aqi = statistical_aqi
             recursive_aqi = statistical_aqi
 
-        # Confidence degrades with lookahead
         confidence = max(0.55, 0.92 - (h * 0.005))
 
         dispersion_pm25_delta = 0.0
         dispersion_pm10_delta = 0.0
         if dispersion is not None:
-            # exp decay: full weight at h=1, ~37% at h=12, negligible by h=48+ —
-            # a snapshot wind reading shouldn't be trusted to predict transport
-            # three days out.
             decay = float(np.exp(-h / 12))
             dispersion_pm25_delta = dispersion.pm25_transport_delta * decay
             dispersion_pm10_delta = dispersion.pm10_transport_delta * decay
-            # Fold the PM2.5 transport delta into the headline AQI number
-            # too (PM2.5 is usually the AQI-determining pollutant in Indian
-            # cities), scaled down since AQI isn't a 1:1 function of PM2.5 concentration.
             forecast_aqi = max(10, int(forecast_aqi + dispersion_pm25_delta * 0.6))
             confidence = max(0.4, confidence - dispersion.confidence_penalty * decay)
 
@@ -351,9 +331,6 @@ def _statistical_forecast(
             "feature_importance": feature_importance,
         }
         if dispersion is not None and h == 1:
-            # Attach full dispersion reasoning/evidence only on the
-            # first-hour entry (where it's most relevant and the wind
-            # snapshot is least stale) rather than repeating it 72 times.
             entry["contributing_factors"]["dispersion_detail"] = {
                 "stability_class": dispersion.stability_class.value,
                 "wind_speed_mps": dispersion.wind_speed_mps,
@@ -587,17 +564,10 @@ async def _forecast_async():
                     if row.avg_aqi is not None
                 }
             if not ward_aqi:
-                # No current readings for this city — nothing to forecast
-                # from; skip rather than fabricating placeholder AQI.
                 continue
 
             ward_coords = await _get_ward_coords_for_city(session, city)
 
-            # City-wide wind observation (average of the most recent
-            # readings across this city's stations) — the standard
-            # simplification for hourly city-scale dispersion when a full
-            # per-ward met network isn't available. See
-            # app.services.dispersion module docstring.
             wind_result = await session.execute(
                 text(
                     """
@@ -773,7 +743,6 @@ async def _retrain_async():
             logger.warning("model_retraining.insufficient_data", records=len(rows))
             return
 
-        # Feature engineering
         import pandas as pd
 
         df = pd.DataFrame(

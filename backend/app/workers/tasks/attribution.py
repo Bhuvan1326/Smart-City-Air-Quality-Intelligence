@@ -4,18 +4,8 @@ from datetime import UTC, datetime
 from app.core.config import settings
 from app.core.logging import logger
 
-# Used only by tests exercising the pure `_attribute_sources` function
-# across a representative set of ward ids; the ingestion/compute loop
-# itself now derives wards per-city from real station/ward data (see
-# `_attribution_async`) rather than this fixed Pune list.
 PUNE_WARDS = ["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08"]
 
-# Legacy fallback coordinates for Pune's 8 fixture wards. `_attribution_async`
-# derives each city's ward coordinates from real monitoring-station lat/lon
-# (so attribution geometry is correct for every city, not just Pune) and no
-# longer reads this dict for that purpose — kept as a documented reference
-# constant and covered by test_ward_coordinates_regression.py's
-# copy-paste-bug guard.
 WARD_COORDS = {
     "W01": (18.5074, 73.8077),
     "W02": (18.5308, 73.8475),
@@ -64,17 +54,7 @@ def _attribute_sources(
     dust = 0.10
     domestic = 0.06 if (6 <= hour <= 9 or 18 <= hour <= 21) else 0.03
 
-    # Confidence reflects how much genuine signal supports this attribution
-    # split -- not just a coarse "AQI above/below 100" bucket, which collapses
-    # to one of two values for nearly every ward since most wards sit on the
-    # same side of that threshold most of the time. Higher-AQI episodes carry
-    # a clearer dominant-source signal (less dilution/mixing noise in the
-    # proportional split); industrial wards have a more stable, predictable
-    # emission profile than mixed residential/commercial wards; weekday peak
-    # traffic gives the vehicular share firmer footing than off-peak; and
-    # weekend activity patterns (construction pauses, irregular traffic) are
-    # inherently less predictable than weekday ones.
-    aqi_signal = min(1.0, max(0.0, (avg_aqi - 50) / 150))  # 0 at AQI<=50, 1 at AQI>=200
+    aqi_signal = min(1.0, max(0.0, (avg_aqi - 50) / 150))
     confidence = 0.58 + 0.22 * aqi_signal
     if is_industrial_ward:
         confidence += 0.05
@@ -143,10 +123,6 @@ async def _attribution_async():
     dow = now.weekday()
 
     async with AsyncSession() as session:
-        # Attribution must not be Pune-only: compute it for every city that
-        # actually has monitoring stations, using each city's real ward
-        # ids and station-derived ward centroids (never Pune's coordinates
-        # for another city's wards).
         cities_result = await session.execute(
             text(
                 "SELECT DISTINCT city FROM monitoring_stations WHERE is_deleted = false"
@@ -162,9 +138,6 @@ async def _attribution_async():
                 for station, reading in live_pairs:
                     if station.ward_id is None or reading.aqi is None:
                         continue
-                    # One authoritative Pune live station currently represents
-                    # each active ward. If multiple readings map to a ward,
-                    # average only those real latest observations.
                     existing = ward_rows.get(station.ward_id)
                     if existing is None:
                         ward_rows[station.ward_id] = (
@@ -200,9 +173,6 @@ async def _attribution_async():
                     if row.avg_aqi is not None
                 }
             if not ward_rows:
-                # No current readings for this city -- nothing to
-                # attribute; leave it unavailable rather than fabricating
-                # wards/coordinates for it.
                 continue
 
             satellite_result = await session.execute(

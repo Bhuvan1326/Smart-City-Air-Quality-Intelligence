@@ -136,5 +136,5 @@ class TwilioService:
         response.pause(length=1)
         response.say(
             message, language=language
-        )  # repeat once for clarity on a phone line
+        )
         return str(response)

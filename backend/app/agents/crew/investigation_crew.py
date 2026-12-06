@@ -42,10 +42,10 @@ class InvestigationResult:
     ward_id: str
     ran: bool
     corroboration_score: (
-        float  # 0..1 — how strongly independent evidence supports the attribution
+        float
     )
     confidence_adjustment: (
-        float  # added to (or subtracted from) the Attribution Agent's confidence
+        float
     )
     summary: str
     reasoning_trace: list[str] = field(default_factory=list)
@@ -81,9 +81,6 @@ class InvestigationCrew:
         last_error: str | None = None
         for attempt in range(MAX_RETRIES):
             try:
-                # crewai's Crew.kickoff() is a blocking call (it runs its
-                # own internal LLM/tool loop synchronously) — run it off
-                # the event loop so it doesn't block other agents/requests.
                 result = await asyncio.to_thread(
                     self._run_crew_sync, ward_id, city, attribution_summary
                 )
@@ -187,7 +184,7 @@ class InvestigationCrew:
             agents=[investigator, verifier],
             tasks=[investigate_task, verify_task],
             process=Process.sequential,
-            memory=True,  # shared memory across the crew's tasks within this run
+            memory=True,
             verbose=False,
         )
 
@@ -218,10 +215,6 @@ class InvestigationCrew:
         )
         sources_consulted = parsed.get("sources_consulted", [])
 
-        # Confidence adjustment: corroboration above the neutral midpoint
-        # (0.5) increases confidence, below it decreases it — capped at
-        # +/-0.15 so one crew run can't swing the Attribution Agent's
-        # confidence more than a moderate amount.
         confidence_adjustment = round((corroboration_score - 0.5) * 0.3, 3)
 
         return InvestigationResult(

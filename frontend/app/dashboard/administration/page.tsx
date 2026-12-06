@@ -37,8 +37,6 @@ export default function AdministrationPage() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  // Citizens must not be able to reach Admin Overview, even by typing the
-  // URL directly — see requirement 6 (Citizen Access Control).
   useModuleAccessGuard("administration", activeModule, "settings");
   const visibleModules = filterModulesForRole("administration", MODULES, user?.role);
 

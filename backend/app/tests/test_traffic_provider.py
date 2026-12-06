@@ -275,9 +275,6 @@ def test_resolve_csv_path_anchors_relative_paths_to_backend_dir():
 
 
 def test_resolve_csv_path_leaves_absolute_paths_unchanged():
-    # An absolute path for the platform the test runs on: "/tmp/..." on
-    # POSIX, "<drive>:/tmp/..." on Windows (where "/tmp/x" is only
-    # drive-relative, so it must NOT be treated as absolute).
     absolute = Path(f"{Path.cwd().drive}/tmp/traffic.csv")
     resolved = resolve_csv_path(str(absolute))
     assert resolved == absolute

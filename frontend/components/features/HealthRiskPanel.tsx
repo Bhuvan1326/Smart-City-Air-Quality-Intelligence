@@ -10,15 +10,9 @@ interface HealthRiskPanelProps {
   city?: string;
   wardId?: string;
   stationId?: string;
-  /** Compact mode drops the precautions list — useful inside smaller cards. */
   compact?: boolean;
 }
 
-/**
- * Reusable health-risk intelligence panel. Presents environmental
- * health-risk guidance (never a medical diagnosis) derived from the current
- * AQI/pollutant reading for a city, ward, or station.
- */
 export function HealthRiskPanel({ city, wardId, stationId, compact = false }: HealthRiskPanelProps) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["health-risk", city, wardId, stationId],

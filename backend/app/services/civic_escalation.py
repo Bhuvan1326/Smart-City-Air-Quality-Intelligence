@@ -27,7 +27,7 @@ _NON_ESCALATABLE_STATUSES = {
     CivicIssueStatus.VERIFICATION_PENDING.value,
     CivicIssueStatus.VERIFIED.value,
     CivicIssueStatus.CLOSED.value,
-    CivicIssueStatus.ESCALATED.value,  # already escalated
+    CivicIssueStatus.ESCALATED.value,
 }
 
 

@@ -16,8 +16,6 @@ def test_low_risk_when_all_pollutants_clean():
 
 
 def test_overall_risk_takes_the_worst_pollutant():
-    # PM2.5 is very high while everything else is low — overall must reflect
-    # the worst individual pollutant, not an average.
     result = assess_health_risk(
         aqi=60, pm25=150, pm10=20, no2=10, co=0.3, o3=20, so2=10
     )

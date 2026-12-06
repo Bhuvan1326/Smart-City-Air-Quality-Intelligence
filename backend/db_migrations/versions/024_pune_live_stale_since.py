@@ -10,12 +10,6 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    # Tracks how long a Pune Live station's cached `openaq_location_id`
-    # has been failing to produce a current observation, so the
-    # ingestion pipeline can decide when to search for a DIFFERENT,
-    # currently-reporting OpenAQ location for that station instead of
-    # polling a decommissioned/inactive one forever. See
-    # app.workers.tasks.aqi_ingestion._try_reresolve_pune_station.
     op.add_column(
         "monitoring_stations",
         sa.Column(

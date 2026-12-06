@@ -16,13 +16,11 @@ interpreted as mg/m3 would be ~1000x too large.
 
 from dataclasses import dataclass
 
-MOLAR_VOLUME_L_PER_MOL = 24.45  # 25 degC, 1 atm
+MOLAR_VOLUME_L_PER_MOL = 24.45
 MOLECULAR_WEIGHT = {"no2": 46.0055, "so2": 64.066, "o3": 47.9982, "co": 28.0101}
 PARTICULATE = ("pm25", "pm10")
 GASES = tuple(MOLECULAR_WEIGHT)
 
-# Physical-plausibility ceilings in the INTERNAL units. Values above these (or
-# below 0) are treated as invalid sensor output, not as extreme pollution.
 MAX_PLAUSIBLE = {
     "pm25": 2000.0,
     "pm10": 5000.0,
@@ -36,8 +34,8 @@ MAX_PLAUSIBLE = {
 @dataclass(frozen=True)
 class Normalised:
     value: float | None
-    reason: str | None = None  # populated only when value is None
-    assumed_units: bool = False  # True if units were absent and PM assumed ug/m3
+    reason: str | None = None
+    assumed_units: bool = False
 
 
 def canonical_unit(raw: str | None) -> str | None:
@@ -68,7 +66,7 @@ def normalise_reading(param: str, value: float, units: str | None) -> Normalised
         if units not in (None, "") and units.strip():
             return Normalised(None, f"unsupported_units:{units}")
         if param in PARTICULATE:
-            unit, assumed = "ug/m3", True  # OpenAQ documents PM as ug/m3
+            unit, assumed = "ug/m3", True
         else:
             return Normalised(None, "units_missing_for_gas")
 
@@ -89,7 +87,7 @@ def normalise_reading(param: str, value: float, units: str | None) -> Normalised
             ug = value * mw / MOLAR_VOLUME_L_PER_MOL
         elif unit == "ppm":
             ug = value * 1000.0 * mw / MOLAR_VOLUME_L_PER_MOL
-        else:  # pragma: no cover - canonical_unit() is exhaustive
+        else:
             return Normalised(None, f"unsupported_units:{unit}")
         out = ug / 1000.0 if param == "co" else ug
     else:

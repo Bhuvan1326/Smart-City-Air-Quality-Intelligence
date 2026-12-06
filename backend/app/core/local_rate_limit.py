@@ -35,8 +35,6 @@ class LocalRateLimiter:
         minute = (now if now is not None else int(time.time())) // 60
         with self._lock:
             if minute != self._window_minute:
-                # Window rolled: all previous counts are stale — clearing
-                # keeps memory bounded to current-minute cardinality.
                 self._counts.clear()
                 self._window_minute = minute
             self._counts[key] = self._counts.get(key, 0) + 1
@@ -52,5 +50,4 @@ class LocalRateLimiter:
             self._window_minute = -1
 
 
-# Shared fallback instance — one per process, deliberately.
 local_rate_limiter = LocalRateLimiter()

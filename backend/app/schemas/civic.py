@@ -12,14 +12,8 @@ class CivicIssueCreate(BaseSchema):
     latitude: float = Field(..., ge=-90, le=90)
     longitude: float = Field(..., ge=-180, le=180)
     description: str | None = Field(default=None, max_length=2000)
-    # Citizen's own choice of issue type. If a photo is also supplied and
-    # AI classification succeeds, the citizen's choice still wins unless
-    # they explicitly pass use_ai_suggestion=true — the AI never overrides
-    # the citizen silently.
     issue_type: str | None = Field(default=None)
     severity: str | None = Field(default=None)
-    # data:image/jpeg;base64,... — same accepted format as the existing
-    # enforcement evidence-photo flow (see app/services/evidence_storage.py).
     photo_data_url: str | None = Field(default=None)
     use_ai_suggestion: bool = Field(default=False)
 
@@ -180,7 +174,6 @@ class CivicIssueClusterResponse(BaseSchema):
     last_reported_at: datetime
 
 
-# ─── Civic governance CRUD (admin-entered, no defaults) ─────────────────────
 
 
 class MunicipalityCreate(BaseSchema):
@@ -258,8 +251,6 @@ class WardRepresentativeResponse(BaseSchema):
 class WardBoundaryCreate(BaseSchema):
     city: str = Field(..., min_length=1, max_length=100)
     ward_id: str = Field(..., min_length=1, max_length=50)
-    # Ring of [longitude, latitude] pairs, first and last equal (closed
-    # ring) — same convention as GeoJSON Polygon coordinates.
     ring: list[list[float]] = Field(..., min_length=4)
     source: str = Field(..., min_length=1, max_length=2000)
     effective_from: date = Field(...)

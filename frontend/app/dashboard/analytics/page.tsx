@@ -28,12 +28,6 @@ export default function AnalyticsPage() {
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
 
-  // India AQI Intelligence integration: allow deep-linking here with
-  // ?compare=CityA,CityB (e.g. from app/dashboard/india-aqi) to preselect
-  // the comparison instead of duplicating this page's own comparison
-  // engine. Read via window.location directly (not next/navigation's
-  // useSearchParams) so this client component doesn't force a Suspense
-  // boundary requirement onto the page just for an optional deep link.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const compareParam = new URLSearchParams(window.location.search).get("compare");
@@ -102,10 +96,6 @@ export default function AnalyticsPage() {
 
   const ANOMALY_COLORS = ["#3b82f6", "#ef4444", "#f59e0b", "#10b981", "#8b5cf6"];
 
-  // enforcement_summary comes back as one row per (action_type, status) pair,
-  // e.g. [{ action_type: "notice", status: "completed", count: 4 }, ...].
-  // Pivot it into one row per action_type with a column per status, so a
-  // stacked bar can show the status breakdown within each action type.
   const ENFORCEMENT_STATUS_COLORS: Record<string, string> = {
     pending: "#f59e0b",
     assigned: "#3b82f6",
@@ -186,7 +176,6 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      {/* Intervention outcomes summary */}
       {cityData?.intervention_outcomes && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div className="rounded-xl border border-border bg-card p-4">
@@ -220,10 +209,8 @@ export default function AnalyticsPage() {
         </div>
       )}
 
-      {/* Impact Ledger — measured outcomes (descriptive, not causal) */}
       <ImpactLedgerCard city={selectedCity} />
 
-      {/* AQI trend chart */}
       <div className="rounded-xl border border-border bg-card p-5">
         <h3 className="font-semibold mb-4">AQI Trend — {selectedCity}</h3>
         {cityLoading ? (
@@ -322,7 +309,6 @@ export default function AnalyticsPage() {
         )}
       </div>
 
-      {/* Enforcement summary */}
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold flex items-center gap-2">
@@ -372,7 +358,6 @@ export default function AnalyticsPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Anomaly causes pie */}
         <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="font-semibold mb-4">Anomaly Causes</h3>
           {anomalyPieData.length > 0 ? (
@@ -393,7 +378,6 @@ export default function AnalyticsPage() {
           )}
         </div>
 
-        {/* City comparison */}
         <div className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between mb-2">
             <h3 className="font-semibold">City Comparison</h3>
@@ -543,7 +527,6 @@ export default function AnalyticsPage() {
         </div>
       </div>
 
-      {/* Policy interventions table */}
       {compData?.policies && compData.policies.length > 0 && (
         <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="font-semibold mb-4">Policy Interventions — Before/After</h3>

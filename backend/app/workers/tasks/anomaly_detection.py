@@ -20,7 +20,6 @@ async def _detect_async():
     AsyncSession = async_sessionmaker(engine, expire_on_commit=False)
 
     async with AsyncSession() as session:
-        # Compare last reading to 7-day rolling average per station
         result = await session.execute(
             text(
                 """
@@ -53,7 +52,6 @@ async def _detect_async():
         spikes = result.fetchall()
 
         for spike in spikes:
-            # Check if anomaly already logged in last 30 min
             already = await session.execute(
                 text(
                     """
@@ -72,7 +70,6 @@ async def _detect_async():
             z = float(spike.z_score or 0)
             confidence = min(0.95, 0.6 + (z - 2.5) * 0.1)
 
-            # Classify probable cause
             hour = datetime.now(UTC).hour
             if 7 <= hour <= 10 or 17 <= hour <= 20:
                 cause = "Peak-hour vehicular emissions"
@@ -155,8 +152,6 @@ async def _maintenance_async():
         )
         stations = stations_result.fetchall()
 
-        # Network-wide daily means, used by the predictor to tell apart a
-        # station-specific fault from a genuine city-wide pollution event.
         network_result = await session.execute(
             text(
                 """

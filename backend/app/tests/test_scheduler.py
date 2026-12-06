@@ -61,8 +61,6 @@ async def test_run_job_loop_executes_immediately_when_run_immediately_true():
     stop_event = asyncio.Event()
 
     async def stop_after_first_run():
-        # Give the loop a moment to execute the immediate run, then stop
-        # it before it would ever wait out the real 6-hour interval.
         for _ in range(50):
             if calls:
                 break

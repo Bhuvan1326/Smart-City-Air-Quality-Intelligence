@@ -59,19 +59,6 @@ export default function RouteAnalysisPage() {
   const [destinationName, setDestinationName] = useState<string | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
 
-  // Route analysis is a user-triggered, one-off action (click "Analyze
-  // Route"), not data that should be kept in sync automatically — so this
-  // uses useMutation (the same pattern the Smart Mobility route-comparison
-  // page uses for its analogous "compare on demand" action), not useQuery.
-  //
-  // Previously this used `useQuery` with a persistent `enabled: submitted`
-  // flag that, once set to true after the first analysis, stayed true for
-  // the rest of the page's life. Because the query key included
-  // origin/destination, and TanStack Query auto-refetches an *enabled*
-  // query whenever its key changes, every subsequent origin/destination
-  // resolution (even without the user pressing "Analyze Route" again)
-  // silently fired a brand-new API request. useMutation only ever runs
-  // when `.mutate()` is called explicitly, which fixes that.
   const mutation = useMutation({
     mutationFn: () =>
       aqiApi.routeAnalysis({
@@ -85,12 +72,6 @@ export default function RouteAnalysisPage() {
   });
   const { data, isPending: isLoading, isError } = mutation;
 
-  // A previously-resolved origin/destination belongs to whichever city it
-  // was resolved in. If the city selector changes, those coordinates (and
-  // any analysis result computed from them) no longer describe a route in
-  // the newly selected city, so clear them and require the locations to be
-  // re-resolved rather than silently re-querying the old city's route
-  // under the new city's name.
   useEffect(() => {
     setOrigin({ lat: center[1], lon: center[0] });
     setDestination({ lat: center[1] + 0.05, lon: center[0] + 0.08 });
@@ -98,7 +79,6 @@ export default function RouteAnalysisPage() {
     setDestinationName(null);
     setLocationError(null);
     mutation.reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCity]);
 
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -107,7 +87,6 @@ export default function RouteAnalysisPage() {
   const [mapError, setMapError] = useState<string | null>(null);
   const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
-  // ── Map setup ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (!mapContainer.current) return;
     if (!mapboxToken) {
@@ -115,14 +94,6 @@ export default function RouteAnalysisPage() {
       return;
     }
 
-    // Guards the async `import("mapbox-gl")` below: if this effect's
-    // cleanup runs (component unmount, or the city changes again) before
-    // the import/map-creation resolves, `cancelled` tells that resolved
-    // callback to tear down the map it just built instead of wiring it
-    // up — otherwise a detached map instance could end up assigned to
-    // mapRef.current after cleanup already ran, leaking a live Mapbox
-    // instance and causing later calls against it (or against a container
-    // no longer in the DOM) to throw.
     let cancelled = false;
     let map: mapboxgl.Map | undefined;
 
@@ -138,13 +109,9 @@ export default function RouteAnalysisPage() {
       });
 
       if (cancelled) {
-        // Effect was cleaned up while the import was in flight — this map
-        // was never handed to the rest of the component, so remove it
-        // immediately rather than leaking a live Mapbox instance.
         try {
           map.remove();
         } catch {
-          // already torn down / style never finished loading — fine.
         }
         return;
       }
@@ -168,17 +135,13 @@ export default function RouteAnalysisPage() {
         try {
           map.remove();
         } catch {
-          // Map may already be mid-teardown (e.g. style never finished
-          // loading before unmount) — nothing further to clean up.
         }
       }
       if (mapRef.current === map) mapRef.current = null;
       setMapLoaded(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapboxToken, selectedCity]);
 
-  // ── Draw route + markers whenever results change ────────────────────────
   useEffect(() => {
     if (!mapLoaded || !mapRef.current || !data) return;
     if (!isValidCoordinate(origin.lat, origin.lon) || !isValidCoordinate(destination.lat, destination.lon)) return;
@@ -186,7 +149,6 @@ export default function RouteAnalysisPage() {
     import("mapbox-gl").then((mapboxgl) => {
       const map = mapRef.current!;
 
-      // Clear previous markers/layers on refresh
       const existingMarkers = document.querySelectorAll(".route-marker");
       existingMarkers.forEach((el) => el.remove());
       if (map.getLayer("route-line")) map.removeLayer("route-line");
@@ -215,19 +177,16 @@ export default function RouteAnalysisPage() {
         paint: { "line-color": "#60a5fa", "line-width": 3, "line-dasharray": [2, 1.5] },
       });
 
-      // Origin marker
       const originEl = document.createElement("div");
       originEl.className = "route-marker";
       originEl.style.cssText = "width:14px;height:14px;border-radius:50%;background:#22c55e;border:2px solid white;";
       new mapboxgl.default.Marker(originEl).setLngLat([origin.lon, origin.lat]).addTo(map);
 
-      // Destination marker
       const destEl = document.createElement("div");
       destEl.className = "route-marker";
       destEl.style.cssText = "width:14px;height:14px;border-radius:50%;background:#ef4444;border:2px solid white;";
       new mapboxgl.default.Marker(destEl).setLngLat([destination.lon, destination.lat]).addTo(map);
 
-      // Sample points colored by AQI
       validSamples.forEach((s) => {
         const el = document.createElement("div");
         el.className = "route-marker";
@@ -265,7 +224,6 @@ export default function RouteAnalysisPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Inputs */}
         <div className="rounded-xl border border-border bg-card p-5 space-y-4">
           <LocationInput
             label="Origin"
@@ -309,7 +267,6 @@ export default function RouteAnalysisPage() {
           </p>
         </div>
 
-        {/* Map */}
         <div className="lg:col-span-2 rounded-xl border border-border bg-card overflow-hidden relative min-h-[360px]">
           <div ref={mapContainer} className="w-full h-full min-h-[360px]" />
           {mapError && (

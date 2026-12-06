@@ -1,7 +1,3 @@
-/**
- * Pure helpers for forecast/alert view states and prediction provenance.
- * No React/Next imports so they run under `node --test`.
- */
 
 export type ForecastSource =
   | "trained_model"
@@ -14,11 +10,6 @@ export interface SourceDescription {
   isModelBased: boolean;
 }
 
-/**
- * Describe where a forecast came from. Prefers the backend `source` field; for
- * older cached responses without it, falls back to the model_version prefix
- * and never claims "full model" (the horizon is unknown).
- */
 export function describeForecastSource(
   source?: string | null,
   modelVersion?: string | null,
@@ -61,7 +52,6 @@ export function describeForecastSource(
 
 export type QueryErrorKind = "unauthorized" | "unavailable" | "network" | "unknown";
 
-/** Classify an axios-like error without importing axios. */
 export function classifyQueryError(error: unknown): QueryErrorKind {
   const e = error as { response?: { status?: number }; request?: unknown; code?: string } | null;
   const status = e?.response?.status;
@@ -104,7 +94,6 @@ export function forecastViewState(input: {
   now?: number;
 }): ViewState {
   if (input.isLoading) return { kind: "loading" };
-  // An error never renders as success, even if older data is still cached.
   if (input.isError) return { kind: "error", errorKind: classifyQueryError(input.error) };
   if (input.itemCount === 0) return { kind: "empty" };
   if (input.generatedAt) {

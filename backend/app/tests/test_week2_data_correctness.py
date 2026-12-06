@@ -30,7 +30,6 @@ from app.workers.tasks.aqi_ingestion import (
 NOW = datetime(2026, 9, 4, 12, 0, 0, tzinfo=UTC)
 
 
-# --------------------------------------------------------------- D3: units --
 def test_ug_m3_passes_through_and_co_is_converted_to_mg_m3():
     assert normalise_reading("pm25", 40.0, "µg/m³").value == 40.0
     assert normalise_reading("no2", 55.0, "ug/m3").value == 55.0
@@ -39,14 +38,12 @@ def test_ug_m3_passes_through_and_co_is_converted_to_mg_m3():
 
 
 def test_ppb_and_ppm_gas_conversion_at_25c_1atm():
-    # ug/m3 = ppb * MW / 24.45
     assert normalise_reading("no2", 20.0, "ppb").value == pytest.approx(
         20 * 46.0055 / 24.45
     )
     assert normalise_reading("o3", 30.0, "ppb").value == pytest.approx(
         30 * 47.9982 / 24.45
     )
-    # CO ppm -> mg/m3: 1 ppm ~ 1.1456 mg/m3
     assert normalise_reading("co", 1.0, "ppm").value == pytest.approx(
         28.0101 / 24.45, rel=1e-6
     )
@@ -130,7 +127,7 @@ async def test_co_in_ug_m3_does_not_blow_up_aqi_to_500():
     )
     assert reading.co == pytest.approx(0.6)
     aqi = calculate_overall_aqi(pm25=reading.pm25, co=reading.co)
-    assert aqi == 41  # PM2.5 25 ug/m3 dominates; CO sub-index is 30
+    assert aqi == 41
 
 
 @pytest.mark.asyncio
@@ -138,7 +135,6 @@ async def test_gas_with_unknown_units_is_dropped_not_guessed():
     ts = NOW - timedelta(minutes=5)
 
     def handler(request: httpx.Request) -> httpx.Response:
-        # the per-sensor fallback lookup also lacks units
         if "/sensors/" in request.url.path:
             return httpx.Response(
                 200,
@@ -164,7 +160,7 @@ async def test_rejected_pollutant_does_not_make_location_look_fresher():
     old, newest = NOW - timedelta(hours=3), NOW - timedelta(minutes=1)
     reading = await _fetch(
         _location({"pm25": "µg/m³", "no2": "ppb"}),
-        _latest({1: (25.0, old), 2: (-5.0, newest)}),  # invalid NO2 is the newest
+        _latest({1: (25.0, old), 2: (-5.0, newest)}),
     )
     assert reading.no2 is None
     assert reading.observed_at == old
@@ -182,7 +178,6 @@ async def test_naive_utc_timestamp_is_treated_as_utc():
     assert reading.observed_at == datetime(2026, 9, 4, 11, 55, tzinfo=UTC)
 
 
-# ------------------------------------------------- D4: no data is not AQI 500 --
 def test_no_valid_pollutant_returns_none_not_500():
     assert calculate_overall_aqi() is None
     assert calculate_overall_aqi(pm25=-3.0) is None
@@ -253,7 +248,6 @@ def test_observed_at_from_raw_rejects_missing_or_garbage():
     assert aqi_ingestion._observed_at_from_raw('{"observed_at": "nope"}') is None
 
 
-# --------------------------------------- D1: timestamp = observation, not fetch --
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_legacy_ingest_stores_observation_time_and_dedupes(
@@ -275,7 +269,7 @@ async def test_legacy_ingest_stores_observation_time_and_dedupes(
     }
     monkeypatch.setattr(aqi_ingestion, "ALL_STATIONS", {"Pune": [station]})
 
-    observed = datetime.now(UTC) - timedelta(hours=3)  # clearly stale
+    observed = datetime.now(UTC) - timedelta(hours=3)
     raw = json.dumps({"source": "openaq", "observed_at": observed.isoformat()})
     data = {
         "pm25": 40.0,
@@ -297,7 +291,7 @@ async def test_legacy_ingest_stores_observation_time_and_dedupes(
     monkeypatch.setattr(aqi_ingestion, "_build_reading_for_station", fake_build)
 
     await aqi_ingestion._fetch_aqi_async()
-    await aqi_ingestion._fetch_aqi_async()  # same observation polled again
+    await aqi_ingestion._fetch_aqi_async()
 
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
@@ -305,6 +299,6 @@ async def test_legacy_ingest_stores_observation_time_and_dedupes(
         rows = (await s.execute(select(AQIReading))).scalars().all()
         st = (await s.execute(select(MonitoringStation))).scalars().all()
     assert len(rows) == 1, "same observation must not be re-inserted"
-    assert rows[0].timestamp == observed  # NOT the fetch time
+    assert rows[0].timestamp == observed
     assert rows[0].quality_flag == "stale"
     assert st[0].last_data_at == observed

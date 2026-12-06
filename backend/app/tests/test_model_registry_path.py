@@ -20,9 +20,6 @@ def test_model_registry_path_default_is_not_hardcoded_app_root():
     literal "/app" that only exists inside the Docker image."""
     default_path = Settings.model_fields["MODEL_REGISTRY_PATH"].default
     assert default_path == str(BASE_DIR / "ml_models")
-    # Would only equal the old hard-coded literal if this checkout happens to
-    # live at /app (true inside Docker, never true on a CI runner or a
-    # Windows/macOS/Linux dev machine).
     if str(BASE_DIR) != "/app":
         assert default_path != "/app/ml_models"
 
@@ -34,8 +31,6 @@ def test_model_registry_path_default_is_writable(tmp_path, monkeypatch):
     monkeypatch.delenv("MODEL_REGISTRY_PATH", raising=False)
     default_settings = Settings()
 
-    # Directory may not exist yet on a clean checkout; what matters is that
-    # *creating* it doesn't raise, same call ModelRegistry.__init__ makes.
     os.makedirs(default_settings.MODEL_REGISTRY_PATH, exist_ok=True)
     assert os.path.isdir(default_settings.MODEL_REGISTRY_PATH)
     assert os.access(default_settings.MODEL_REGISTRY_PATH, os.W_OK)
@@ -81,8 +76,6 @@ def test_model_registry_still_discovers_existing_committed_model():
         assert loaded is True
         assert registry._active_version.startswith("xgb-")
     else:
-        # Nothing committed in this checkout — falling back cleanly (no
-        # crash) is the correct, already-tested behavior.
         assert loaded is False
 
 

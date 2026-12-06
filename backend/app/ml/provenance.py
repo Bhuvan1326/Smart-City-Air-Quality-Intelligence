@@ -34,7 +34,7 @@ def forecast_source(model_version: str | None, horizon_hours: int | None) -> str
     if not model_version or not model_version.startswith("xgb"):
         return SOURCE_STATISTICAL
     if horizon_hours is None:
-        return SOURCE_BLEND  # model-based version but horizon unknown: do not claim full model
+        return SOURCE_BLEND
     w = model_weight_for_horizon(max(1, horizon_hours))
     if w >= 1.0:
         return SOURCE_TRAINED

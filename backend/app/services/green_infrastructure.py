@@ -93,11 +93,6 @@ def score_green_infrastructure(
     co: float | None = None,
     o3: float | None = None,
     exposure_level: ExposureLevel = ExposureLevel.UNAVAILABLE,
-    # None means "no genuine live/configured traffic reading exists for
-    # this area" — see app.services.traffic_provider, which never labels
-    # its scheduling-heuristic/CSV output as "live". A missing traffic
-    # reading is excluded from the score, never defaulted to MODERATE or
-    # any other assumed level.
     traffic_level: TrafficLevel | None = None,
     green_cover_pct: float | None = None,
 ) -> GreenInfrastructureScore:

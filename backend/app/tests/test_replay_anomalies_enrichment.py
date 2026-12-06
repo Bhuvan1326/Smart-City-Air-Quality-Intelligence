@@ -90,8 +90,8 @@ async def test_anomalies_endpoint_enriches_with_severity_and_coordinates(
     events = resp.json()["data"]
     assert len(events) == 1
     event = events[0]
-    assert event["severity"] == "severe"  # 220 -> severe band
-    assert event["pollutant"] == "no2"  # vehicular -> no2
+    assert event["severity"] == "severe"
+    assert event["pollutant"] == "no2"
     assert event["observed_value"] == 220
     assert event["expected_value"] == 90
     assert event["anomaly_score"] == pytest.approx(0.82)
@@ -105,7 +105,7 @@ async def test_anomalies_endpoint_filters_by_min_severity(
     client: AsyncClient, db_session: AsyncSession, auth_headers: dict
 ):
     station = await _create_station(db_session, "ANOMALY_SEV_FILTER")
-    await _create_anomaly(db_session, station, spike=140)  # moderate
+    await _create_anomaly(db_session, station, spike=140)
     await db_session.commit()
 
     resp = await client.get(

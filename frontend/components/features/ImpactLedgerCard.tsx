@@ -6,16 +6,6 @@ import { enforcementApi, type InterventionOutcome } from "@/lib/api/services";
 import { extractErrorMessage } from "@/lib/utils";
 import { format, parseISO } from "date-fns";
 
-/**
- * Impact Ledger — the read surface for recorded intervention outcomes
- * (POST /enforcement/{id}/outcome, GET /enforcement/outcomes — RequireAnalyst).
- *
- * Honesty rules baked in:
- *  - delta_score is labeled a *descriptive* before/after comparison, never
- *    causal proof of the action's effect (mirrors the backend contract).
- *  - Loading, empty, and error states are explicit — an error never
- *    masquerades as "no data".
- */
 export function ImpactLedgerCard({ city }: { city?: string }) {
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["impact-ledger", city],

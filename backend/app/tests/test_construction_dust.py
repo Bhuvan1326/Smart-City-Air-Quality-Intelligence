@@ -78,7 +78,7 @@ def test_multiple_weak_signals_escalate_moderate_to_high():
         violation_count=2,
         nearest_station_name="Station C",
         nearest_station_distance_km=1.0,
-        pm10=90,  # moderate band
+        pm10=90,
         construction_attribution_pct=35,
     )
     assert result.risk_level == DustRiskLevel.HIGH
@@ -114,10 +114,6 @@ def test_far_station_flagged_as_caveat():
     assert any("km away" in o for o in result.supporting_observations)
 
 
-# ─── Endpoint / DB integration tests ──────────────────────────────────────
-#
-# These exercise the real ORM query path (the thing that was actually
-# broken), not just the pure risk-assessment function above.
 
 
 async def _make_source(
@@ -162,12 +158,6 @@ async def _make_station_with_reading(
     pm10: float = 180.0,
     station_code: str | None = None,
 ) -> MonitoringStation:
-    # For Pune, this must be one of the six authoritative PUNE_LIVE_*
-    # codes (see app.services.pune_current_aqi.get_pune_live_stations) --
-    # the endpoint now only considers those as "nearest station" candidates
-    # for Pune, so an arbitrary TEST-* code would silently be excluded and
-    # every assertion below about pm10/risk_level would break (requirement
-    # 1/7). Non-Pune cities are unaffected and keep the old dynamic code.
     if station_code is None:
         station_code = "PUNE_LIVE_SPPU" if city == "Pune" else f"TEST-{lat}-{lon}"
     station = MonitoringStation(

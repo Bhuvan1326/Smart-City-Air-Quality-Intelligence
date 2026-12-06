@@ -31,7 +31,7 @@ def test_get_redis_is_isolated_per_thread():
 
         try:
             asyncio.run(run())
-        except BaseException as exc:  # noqa: BLE001
+        except BaseException as exc:
             errors.append(exc)
 
     threads = [threading.Thread(target=worker, args=(f"thread-{i}",)) for i in range(2)]

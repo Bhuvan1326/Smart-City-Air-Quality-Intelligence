@@ -13,7 +13,7 @@ router = APIRouter(prefix="/media", tags=["Media"])
 
 
 class SignedUrlRequest(BaseSchema):
-    path: str  # the stored URL path, e.g. /media/evidence/<id>/<file>.jpg
+    path: str
 
 
 class SignedUrlResponse(BaseSchema):

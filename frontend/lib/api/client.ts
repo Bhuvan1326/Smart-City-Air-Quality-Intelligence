@@ -31,11 +31,6 @@ apiClient.interceptors.request.use((config) => {
 });
 
 
-// Single-flight refresh state: ensures concurrent 401s trigger exactly one
-// refresh request. Because the backend uses refresh-token rotation, reusing
-// a stale refresh token would revoke the whole token family, so every
-// request that hits a 401 while a refresh is already underway must wait for
-// that same in-flight promise instead of starting its own.
 let refreshPromise: Promise<{ access_token: string; refresh_token: string }> | null = null;
 
 function performLogout() {
@@ -43,9 +38,6 @@ function performLogout() {
   Cookies.remove("refresh_token", { path: "/" });
   void syncAccessTokenToIndexedDb(null);
 
-  // BUG 014 defense-in-depth: wipe the service worker's cached API
-  // responses so a different user signing in on this browser afterward
-  // can never be served this user's cached data.
   if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
     navigator.serviceWorker.controller.postMessage({ type: "CLEAR_API_CACHE" });
   }
@@ -87,8 +79,6 @@ function refreshTokens(): Promise<{ access_token: string; refresh_token: string 
       throw err;
     })
     .finally(() => {
-      // Clear so the next 401 (e.g. after this access token also expires)
-      // starts a fresh refresh cycle rather than reusing a resolved promise.
       refreshPromise = null;
     });
 

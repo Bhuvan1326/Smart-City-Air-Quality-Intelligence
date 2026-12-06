@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from app.models.civic_issue import CivicIssueSeverity, CivicIssueType
 
-# (default SLA hours, responsible department) per issue type.
 _ISSUE_TYPE_CONFIG: dict[CivicIssueType, tuple[float, str]] = {
     CivicIssueType.GARBAGE: (48.0, "Solid Waste Management Department"),
     CivicIssueType.POTHOLE: (72.0, "Roads & Infrastructure Department"),
@@ -30,8 +29,6 @@ _ISSUE_TYPE_CONFIG: dict[CivicIssueType, tuple[float, str]] = {
     CivicIssueType.OTHER: (96.0, "General Administration"),
 }
 
-# Severity can tighten (never loosen) the base SLA — e.g. a CRITICAL
-# pothole (deep, on a main road) gets less time than a LOW severity one.
 _SEVERITY_MULTIPLIER: dict[CivicIssueSeverity, float] = {
     CivicIssueSeverity.LOW: 1.0,
     CivicIssueSeverity.MODERATE: 1.0,

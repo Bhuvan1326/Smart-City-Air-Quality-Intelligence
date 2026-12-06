@@ -513,7 +513,7 @@ async def test_discover_india_locations_persists_station_without_locality(
         name="Rural Monitoring Post",
         latitude=23.2,
         longitude=77.4,
-        city=None,  # OpenAQ returned no locality for this location
+        city=None,
         state=None,
         country_code="IN",
         sensor_parameters=["pm25"],
@@ -589,8 +589,6 @@ async def test_get_india_station_batch_query_filters_by_openaq_and_india(
     compiled = str(query.compile(compile_kwargs={"literal_binds": True}))
     assert "country" in compiled and "India" in compiled
     assert "station_type" in compiled and "OpenAQ" in compiled
-    # Must not filter on station_code/city at all (that would silently
-    # re-introduce a Pune-only selection).
     assert "station_code =" not in compiled
     assert "city =" not in compiled
 
@@ -685,9 +683,6 @@ async def test_ingest_india_batch_accepts_reading_missing_pm25(
     latest_result = MagicMock()
     latest_result.scalar_one_or_none.return_value = None
     update_result = MagicMock()
-    # A third mocked result for the batch-completion progress count
-    # query (_get_india_ingestion_progress), which runs once after the
-    # station loop finishes.
     count_result = MagicMock()
     count_result.scalar_one.return_value = 0
     session.execute = AsyncMock(
@@ -754,13 +749,6 @@ async def test_ingest_india_batch_reports_no_observation_when_all_pollutants_non
     _, mock_sessionmaker, _fake_engine = patched_engine
     session = make_db_session()
     session.commit = AsyncMock()
-    # This branch (no usable observation) never queries/updates
-    # AQIReading itself, but _ingest_india_station_batch_async now also
-    # runs a batch-completion progress count query
-    # (_get_india_ingestion_progress) after the loop — give it a
-    # concrete, synchronously-resolving result rather than an
-    # unconfigured AsyncMock, whose auto-generated `.scalar_one()` would
-    # itself return an unawaited coroutine.
     count_result = MagicMock()
     count_result.scalar_one.return_value = 0
     session.execute = AsyncMock(return_value=count_result)
@@ -827,9 +815,6 @@ async def test_ingest_india_batch_stores_stale_observation_when_no_prior_reading
     latest_result = MagicMock()
     latest_result.scalar_one_or_none.return_value = None
     update_result = MagicMock()
-    # A third mocked result for the batch-completion progress count
-    # query (_get_india_ingestion_progress), which runs once after the
-    # station loop finishes.
     count_result = MagicMock()
     count_result.scalar_one.return_value = 0
     session.execute = AsyncMock(
@@ -899,11 +884,8 @@ async def test_ingest_india_batch_skips_when_no_new_observation(
 
     now = datetime.now(UTC)
     latest_result = MagicMock()
-    latest_result.scalar_one_or_none.return_value = now  # already on file
+    latest_result.scalar_one_or_none.return_value = now
     update_result = MagicMock()
-    # A third mocked result for the batch-completion progress count
-    # query (_get_india_ingestion_progress), which runs once after the
-    # station loop finishes.
     count_result = MagicMock()
     count_result.scalar_one.return_value = 0
     session.execute = AsyncMock(
@@ -1044,8 +1026,6 @@ async def test_get_india_station_batch_wraps_around_when_cursor_exhausted(
     await db_session.commit()
 
     fake_redis = AsyncMock()
-    # Cursor already parked past the last station — simulates having
-    # just finished a full pass over every eligible station.
     fake_redis.get = AsyncMock(return_value=second.station_code)
     fake_redis.delete = AsyncMock()
 
@@ -1177,8 +1157,6 @@ async def test_ingest_india_batch_emits_batch_complete_log_with_required_fields(
     assert kwargs["unavailable_count"] == 0
     assert kwargs["stale_count"] == 0
     assert kwargs["error_count"] == 0
-    # cursor came back None from the fixture's redis mock, so
-    # processed_total is 0 and every eligible station is "remaining".
     assert kwargs["processed_total"] == 0
     assert kwargs["total_stations"] == 5
     assert kwargs["remaining_count"] == 5

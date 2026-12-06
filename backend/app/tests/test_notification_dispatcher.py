@@ -66,7 +66,7 @@ async def test_push_channel_skipped_when_firebase_unconfigured(dispatcher):
 
     result = await dispatcher._deliver_to_user(alert, user)
 
-    assert result is None  # skipped, not failed
+    assert result is None
 
 
 @pytest.mark.asyncio
@@ -97,7 +97,7 @@ async def test_email_channel_skipped_when_user_has_no_email(dispatcher):
 @pytest.mark.asyncio
 async def test_sms_channel_skipped_when_twilio_disabled(dispatcher):
     dispatcher.twilio.is_configured = (
-        False  # TWILIO_ENABLED=false, the platform default
+        False
     )
     user = _FakeUser(phone="+911234567890")
     alert = _FakeAlert(AlertChannel.SMS)

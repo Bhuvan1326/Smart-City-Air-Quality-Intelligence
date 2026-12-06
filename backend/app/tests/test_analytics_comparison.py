@@ -86,10 +86,6 @@ async def test_comparison_computes_real_stats_for_city_with_data(
     client: AsyncClient, db_session: AsyncSession, auth_headers: dict, test_admin: User
 ):
     station = await _create_station(db_session, "COMPARE_A", city="ComparisonCityA")
-    # Spread readings across both halves of the default 30-day window (the
-    # midpoint sits ~15 days / 360h ago) so the trend calculation has both a
-    # "before" and "after" half to compare — one reading within the last
-    # hour keeps current_aqi non-null.
     hours_ago_values = [0.5, 200, 350, 400, 700]
     for i, hours_ago in enumerate(hours_ago_values):
         await _create_reading(db_session, station, aqi=120 + i, hours_ago=hours_ago)
@@ -119,7 +115,7 @@ async def test_comparison_computes_real_stats_for_city_with_data(
     assert entry["avg_pm25"] == pytest.approx(60.0)
     assert entry["trend"] in ("improving", "worsening", "stable")
     assert entry["enforcement_actions"] == 1
-    assert entry["unhealthy_days"] >= 1  # all readings are AQI > 100
+    assert entry["unhealthy_days"] >= 1
 
 
 @pytest.mark.asyncio

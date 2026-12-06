@@ -9,7 +9,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 
-from app.services.nugen import NugenClient, NugenError  # noqa: E402
+from app.services.nugen import NugenClient, NugenError
 
 DOMAIN_DIR = REPO_ROOT / "docs" / "nugen" / "domain"
 ALIGNMENT_NAME = "airiq-air-quality-intelligence"
@@ -62,7 +62,6 @@ async def main() -> int:
             return 2
         return await _smoke(client, model_id)
 
-    # 1. Base models
     models = await client.list_base_models()
     print(f"base models: {len(models)}")
     for m in models:
@@ -76,7 +75,6 @@ async def main() -> int:
         return 2
     print(f"selected base model: {base_id}")
 
-    # 2. Existing alignment projects — reuse rather than duplicate
     projects = await client.list_alignment_projects()
     reusable = next(
         (
@@ -91,7 +89,6 @@ async def main() -> int:
         alignment_id = reusable.get("alignment_id") or reusable.get("id")
         print(f"reusing alignment project {alignment_id} ({reusable.get('status')})")
     else:
-        # 3. Upload domain documents
         files = [
             (p.name, p.read_bytes()) for p in sorted(DOMAIN_DIR.glob("*.md"))
         ]
@@ -103,7 +100,6 @@ async def main() -> int:
         )
         print(f"uploaded {len(doc_ids)} documents: {doc_ids}")
 
-        # 4. Create alignment
         resp = await client.create_alignment(
             name=ALIGNMENT_NAME,
             base_model_id=base_id,
@@ -114,7 +110,6 @@ async def main() -> int:
         alignment_id = resp.get("alignment_id")
         print(f"alignment project created: {alignment_id} ({resp.get('status')})")
 
-    # 5. Poll
     deadline = time.time() + args.timeout_minutes * 60
     status = "QUEUED"
     while time.time() < deadline:
@@ -129,7 +124,6 @@ async def main() -> int:
         print(f"ERROR: alignment ended in {status}")
         return 2
 
-    # 6. Find the aligned model id
     aligned = await client.list_aligned_models()
     model = next(
         (m for m in aligned if alignment_id in str(m)), None
@@ -141,7 +135,6 @@ async def main() -> int:
     model_id = model.get("model_id")
     print(f"aligned model: {model_id} (deployment={model.get('deployment_status')})")
 
-    # 7. Deploy
     if model.get("deployment_status") != "DEPLOYED":
         await client.deploy_model(model_id)
         for _ in range(40):
@@ -154,7 +147,6 @@ async def main() -> int:
             print(f"ERROR: deployment ended in {st.get('status')}")
             return 2
 
-    # 8. Smoke inference
     rc = await _smoke(client, model_id)
     if rc == 0:
         print(f"\nSet in .env:  NUGEN_ALIGNED_MODEL_ID={model_id}")

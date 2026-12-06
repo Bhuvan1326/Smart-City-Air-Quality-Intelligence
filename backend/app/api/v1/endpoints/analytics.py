@@ -105,7 +105,6 @@ async def get_city_analytics(
         float(p95_row.p95_aqi) if p95_row and p95_row.p95_aqi is not None else None
     )
 
-    # Enforcement actions summary
     enforcement_stats = await session.execute(
         select(
             EnforcementAction.action_type,
@@ -121,7 +120,6 @@ async def get_city_analytics(
     )
     enforcement_data = [dict(row._mapping) for row in enforcement_stats]
 
-    # Anomaly events
     anomaly_result = await session.execute(
         select(
             AnomalyEvent.cause_category,
@@ -137,7 +135,6 @@ async def get_city_analytics(
     )
     anomaly_data = [dict(row._mapping) for row in anomaly_result]
 
-    # Intervention outcomes
     outcome_result = await session.execute(
         select(
             func.avg(InterventionOutcome.delta_score).label("avg_aqi_improvement"),
@@ -214,7 +211,7 @@ async def get_city_comparison(
     gis_svc = GISService(session)
 
     comparison: dict[str, dict] = {}
-    for city in cities[:6]:  # cap at 6 cities
+    for city in cities[:6]:
         stats = await session.execute(
             text(
                 """

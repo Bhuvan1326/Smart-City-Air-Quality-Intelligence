@@ -19,8 +19,6 @@ const SOURCE_ICONS: Record<string, React.ElementType> = {
   biomass: Flame,
 };
 
-// Human-readable names are only known for Pune's fixture wards; other
-// cities fall back to showing the raw station-reported ward id.
 const WARD_NAMES: Record<string, string> = {
   W01: "Karve Road", W02: "Shivajinagar", W03: "Hadapsar",
   W04: "Pimpri", W05: "Katraj", W06: "Wakad", W07: "Kothrud", W08: "Yerawada",
@@ -39,8 +37,6 @@ export default function SimulatorPage() {
     queryFn: simulatorApi.scenarios,
   });
 
-  // Wards are city-specific — derive the selectable list from this city's
-  // actual stations rather than the hard-coded Pune ward list above.
   const { data: cityStations } = useQuery({
     queryKey: ["stations-for-wards", selectedCity],
     queryFn: () => aqiApi.stations(selectedCity, 1, { liveOnly: true }),
@@ -87,12 +83,10 @@ export default function SimulatorPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Configuration panel */}
         <div className="lg:col-span-1 space-y-4">
           <div className="rounded-xl border border-border bg-card p-5">
             <h3 className="font-semibold mb-4">Configure Scenario</h3>
 
-            {/* Scenario selection */}
             <div className="space-y-2 mb-4">
               <label className="text-xs text-muted-foreground">Intervention Scenario</label>
               {scenariosLoading ? (
@@ -125,7 +119,6 @@ export default function SimulatorPage() {
               )}
             </div>
 
-            {/* Ward selection */}
             <div className="mb-4">
               <label className="text-xs text-muted-foreground mb-1.5 block">Target Ward (optional)</label>
               <select
@@ -140,7 +133,6 @@ export default function SimulatorPage() {
               </select>
             </div>
 
-            {/* Custom reduction override */}
             <div className="mb-5">
               <label className="text-xs text-muted-foreground mb-1.5 block">
                 Custom reduction % (override)
@@ -169,7 +161,6 @@ export default function SimulatorPage() {
           </div>
         </div>
 
-        {/* Results panel */}
         <div className="lg:col-span-2 space-y-4">
           {result && result.data_available === false ? (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 flex items-start gap-3">
@@ -186,7 +177,6 @@ export default function SimulatorPage() {
             </div>
           ) : result ? (
             <>
-              {/* AQI comparison */}
               <div className="rounded-xl border border-border bg-card p-5">
                 <h3 className="font-semibold mb-4">Simulation Result — {result.scenario}</h3>
                 <div className="grid grid-cols-3 gap-4">
@@ -214,7 +204,6 @@ export default function SimulatorPage() {
                 </div>
               </div>
 
-              {/* Metrics grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {[
                   { label: "PM2.5 Δ", value: `${result.pm25_delta.toFixed(2)} μg/m³`, icon: Wind, color: "text-blue-500" },
@@ -230,7 +219,6 @@ export default function SimulatorPage() {
                 ))}
               </div>
 
-              {/* Affected wards */}
               <div className="rounded-xl border border-border bg-card p-5">
                 <h4 className="font-medium mb-3">Affected Wards</h4>
                 <div className="flex flex-wrap gap-2">
@@ -242,13 +230,11 @@ export default function SimulatorPage() {
                 </div>
               </div>
 
-              {/* AI reasoning */}
               <div className="rounded-xl border border-border bg-card p-5">
                 <h4 className="font-medium mb-3">Model Reasoning</h4>
                 <p className="text-sm text-muted-foreground leading-relaxed">{result.reasoning}</p>
               </div>
 
-              {/* Dispersion heatmap preview */}
               {result.dispersion_map.length > 0 && (
                 <div className="rounded-xl border border-border bg-card p-5">
                   <h4 className="font-medium mb-3">

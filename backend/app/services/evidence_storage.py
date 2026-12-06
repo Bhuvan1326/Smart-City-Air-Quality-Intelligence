@@ -80,7 +80,7 @@ class EvidenceStorage:
         file_path = (self.root / "evidence" / relative).resolve()
         evidence_root = (self.root / "evidence").resolve()
         if evidence_root not in file_path.parents and file_path != evidence_root:
-            return None  # path traversal guard
+            return None
         if not file_path.is_file():
             return None
         ext = file_path.suffix.lstrip(".").lower()

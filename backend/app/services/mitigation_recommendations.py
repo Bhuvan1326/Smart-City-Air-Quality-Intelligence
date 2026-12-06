@@ -17,8 +17,6 @@ from dataclasses import dataclass, field
 
 from app.services.health_risk import RiskLevel, assess_health_risk
 
-# Attribution share above this threshold is considered a meaningful
-# contributing factor worth acting on.
 _CONTRIBUTION_THRESHOLD_PCT = 20.0
 _LOW_WIND_THRESHOLD_MPS = 2.0
 
@@ -26,9 +24,9 @@ _LOW_WIND_THRESHOLD_MPS = 2.0
 @dataclass
 class RecommendedAction:
     action: str
-    target_source: str  # vehicular / industrial / construction / biomass / dust
+    target_source: str
     rationale: str
-    simulation_scenario_key: str | None  # maps to WhatIfSimulator.SCENARIO_PARAMS
+    simulation_scenario_key: str | None
 
 
 @dataclass
@@ -46,7 +44,6 @@ class MitigationRecommendation:
     )
 
 
-# source_key -> [(action label, simulation scenario key or None)]
 _ACTIONS_BY_SOURCE: dict[str, list[tuple[str, str | None]]] = {
     "vehicular": [
         ("Traffic-flow optimization at nearby signals", None),
@@ -145,9 +142,6 @@ def generate_recommendation(
     if risk.overall_risk in (RiskLevel.HIGH, RiskLevel.VERY_HIGH) and primary_pollutant:
         contributing_factors.append(f"High {primary_pollutant} concentration")
 
-    # Rank contributing sources by attribution share, most significant first,
-    # and pull 1-2 actions per source so the list stays actionable rather
-    # than exhaustive.
     triggered_sources.sort(key=lambda pair: pair[1], reverse=True)
     actions: list[RecommendedAction] = []
     seen_action_labels: set[str] = set()
@@ -166,8 +160,6 @@ def generate_recommendation(
             )
 
     if not actions and risk.overall_risk in (RiskLevel.HIGH, RiskLevel.VERY_HIGH):
-        # High risk but no dominant attributed source (e.g. regional/weather
-        # driven) — still give something actionable rather than an empty list.
         actions.append(
             RecommendedAction(
                 action="Issue public health advisory for sensitive groups",

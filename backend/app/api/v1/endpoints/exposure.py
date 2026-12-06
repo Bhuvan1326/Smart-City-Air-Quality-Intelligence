@@ -138,11 +138,6 @@ async def get_exposure_map(
         d.population for d in demographics_by_ward.values() if d.population is not None
     ]
 
-    # Single bulk query (station JOIN latest-reading-per-station) instead
-    # of one get_latest_by_station() round-trip per station — avoids the
-    # N+1 pattern for cities with many monitoring stations. Ordered by
-    # ward_id/name so picking the first station seen per ward below is
-    # deterministic.
     if city.strip().lower() == "pune":
         station_readings = await get_pune_live_station_readings(session)
     else:
@@ -154,11 +149,6 @@ async def get_exposure_map(
             continue
         if reading.quality_flag == "synthetic":
             continue
-        # The helper above already limits Pune to the authoritative live
-        # stations and selects the newest real provider observation. Do not
-        # apply a second minute-scale freshness rejection here: an older real
-        # reading remains the latest known measurement until a newer one is
-        # ingested.
         wards_seen[station.ward_id] = (station, reading)
 
     scores: list[ExposureScoreResponse] = []

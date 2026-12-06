@@ -9,9 +9,6 @@ from app.services.aqi_providers import openaq
 LOCATION = {
     "id": 999,
     "name": "Test Station",
-    # Real OpenAQ v3 `/v3/locations/{id}` shape: sensors are nested
-    # under instruments, not a top-level `sensors` key (see
-    # app/services/aqi_providers/openaq.py::fetch_location_latest).
     "instruments": [
         {
             "id": 1,
@@ -46,7 +43,6 @@ async def test_fresh_reading_accepted_despite_local_clock_skew(monkeypatch):
             headers={"date": format_datetime(server_now, usegmt=True)},
         )
 
-    # Prove the local-clock approach would have failed this exact case.
     class _SkewedDatetime(datetime):
         @classmethod
         def now(cls, tz=None):
@@ -346,12 +342,9 @@ async def test_multiple_observations_selects_the_newest_timestamp():
         reading = await openaq.fetch_location_latest(client, location)
 
     assert reading is not None
-    # All three pollutant values are kept...
     assert reading.pm25 == 40.0
     assert reading.pm10 == 80.0
     assert reading.no2 == 12.0
-    # ...but the reading's observation time is the newest of the three,
-    # not the oldest or an average of them.
     assert reading.observed_at == newest_ts
     assert reading.is_stale is False
     assert reading.age_seconds == pytest.approx(5 * 60, abs=1)

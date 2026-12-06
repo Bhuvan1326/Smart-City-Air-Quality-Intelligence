@@ -45,7 +45,6 @@ async def test_create_enforcement_action(client: AsyncClient, auth_headers: dict
 
 @pytest.mark.asyncio
 async def test_update_enforcement_status(client: AsyncClient, auth_headers: dict):
-    # Create first
     create_resp = await client.post(
         "/api/v1/enforcement",
         json={
@@ -58,7 +57,6 @@ async def test_update_enforcement_status(client: AsyncClient, auth_headers: dict
     )
     action_id = create_resp.json()["data"]["id"]
 
-    # Update
     resp = await client.patch(
         f"/api/v1/enforcement/{action_id}",
         json={
@@ -102,7 +100,6 @@ async def test_enforcement_not_found(client: AsyncClient, auth_headers: dict):
 
 @pytest.mark.asyncio
 async def test_citizen_cannot_create_enforcement(client: AsyncClient):
-    # Register as citizen
     await client.post(
         "/api/v1/auth/register",
         json={
@@ -134,17 +131,6 @@ async def test_citizen_cannot_create_enforcement(client: AsyncClient):
     assert resp.status_code == 403
 
 
-# ---------------------------------------------------------------------------
-# Field-inspector ownership authorization.
-#
-# GET /{action_id} and POST /{action_id}/evidence previously only required
-# the officer role (RequireStaff) without also verifying that a
-# FIELD_INSPECTOR owns the action, unlike the update flow — meaning any
-# authenticated field inspector could read or attach evidence to *any*
-# other inspector's action just by knowing its UUID. These tests pin down
-# the fixed behavior across every endpoint that takes an action_id, and
-# confirm admins/officers keep their existing broader access.
-# ---------------------------------------------------------------------------
 
 
 async def _create_user(

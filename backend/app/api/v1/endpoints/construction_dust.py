@@ -57,11 +57,6 @@ async def get_construction_dust_risk(
         )
 
     reading_repo = AQIReadingRepository(session)
-    # Pune's "nearest station" candidates must be the six authoritative
-    # PUNE_LIVE_* stations only — get_active_by_city would also return the
-    # legacy PUNE_001..PUNE_008 ward fixtures, silently presenting their
-    # (possibly synthetic) PM10 as this site's real current reading
-    # (requirement 1/7). Other cities are unaffected.
     if city.strip().lower() == "pune":
         stations = await get_pune_live_stations(session)
     else:

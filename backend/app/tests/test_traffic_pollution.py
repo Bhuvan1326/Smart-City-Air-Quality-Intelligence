@@ -22,7 +22,6 @@ def _demo_traffic_provider():
 
 
 def _rows():
-    # Peak hours (8am, 18pm) get elevated AQI; night hours (2-4am) get low AQI.
     return [
         {
             "bucket": datetime(2026, 1, 1, 8, 0),

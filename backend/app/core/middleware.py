@@ -34,8 +34,6 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         "/metrics",
     }
 
-    # Paths that get the stricter fallback cap while Redis is down — the
-    # endpoints brute-force attacks actually target.
     AUTH_PATHS: ClassVar[set[str]] = {
         "/api/v1/auth/login",
         "/api/v1/auth/register",
@@ -71,8 +69,6 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         client_ip = request.client.host if request.client else "unknown"
 
-        # DEVELOPMENT ONLY: don't rate-limit local/Docker-internal traffic.
-        # Production keeps full rate limiting regardless of IP.
         if not settings.is_production and self._is_dev_local_ip(client_ip):
             return await call_next(request)
 
@@ -116,10 +112,6 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     headers={"Retry-After": "3600"},
                 )
         except Exception as e:
-            # Redis unavailable — do NOT fail open (S9). Fall back to the
-            # bounded per-process limiter. Auth-sensitive paths get a
-            # stricter cap; everything else keeps the normal minute limit.
-            # Hourly limits don't exist in the fallback (documented).
             logger.warning("rate_limit.redis_unavailable", error=str(e))
             from app.core.local_rate_limit import local_rate_limiter
 
@@ -174,25 +166,6 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
 
         response = await call_next(request)
 
-        # Write audit log asynchronously (don't block response).
-        #
-        # IMPORTANT: this must use the SAME engine/session factory as the
-        # rest of the request — not a hardcoded module-level import of
-        # app.core.database.AsyncSessionLocal. That engine is created
-        # once at module-import time and bound to whichever event loop
-        # is running then; reusing it from a different event loop later
-        # (e.g. a different pytest-asyncio test function, each of which
-        # gets its own event loop) causes asyncpg/SQLAlchemy errors like
-        # "Future attached to a different loop" and, once the pool's
-        # internal state is corrupted by that mismatch, cascading
-        # MissingGreenlet errors on later requests. Tests override the
-        # DB dependency via app.dependency_overrides[get_db] for
-        # endpoint code, but middleware doesn't go through Depends() —
-        # so it needs its own escape hatch: request.app.state.
-        # async_session_factory, which app/tests/conftest.py's `client`
-        # fixture sets to the exact same per-test engine/session factory
-        # used for endpoint requests. Falls back to the real
-        # AsyncSessionLocal outside of tests.
         session_factory = getattr(request.app.state, "async_session_factory", None)
         if session_factory is None:
             from app.core.database import AsyncSessionLocal

@@ -12,8 +12,6 @@ from datetime import UTC, datetime, timedelta
 from app.core.config import settings
 from app.core.logging import logger
 
-# Same ward centroids used by the attribution task; a real deployment would
-# pull these (and full ward polygons) from the wards/GIS table instead.
 WARD_BBOXES = {
     "W01": (73.7977, 18.4974, 73.8177, 18.5174),
     "W02": (73.8375, 18.5208, 73.8575, 18.5408),

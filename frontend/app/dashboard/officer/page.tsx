@@ -38,10 +38,6 @@ export default function OfficerPage() {
     enabled: isOfficer,
   });
 
-  // Keep a local read-through cache so the queue is still visible with zero
-  // connectivity (the service worker's API cache covers the raw HTTP
-  // response, but this IndexedDB copy is what the UI falls back to render
-  // from directly when the query itself has no data yet).
   useEffect(() => {
     if (data?.items) {
       cacheActions(data.items).catch(() => {});
@@ -92,7 +88,6 @@ export default function OfficerPage() {
         <OfflineIndicator />
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-3 gap-4">
         {[
           {
@@ -124,7 +119,6 @@ export default function OfficerPage() {
         ))}
       </div>
 
-      {/* Priority queue */}
       {pending.length > 0 && (
         <div>
           <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
@@ -208,7 +202,6 @@ export default function OfficerPage() {
         </div>
       )}
 
-      {/* In progress */}
       {inProgress.length > 0 && (
         <div>
           <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
@@ -260,7 +253,6 @@ export default function OfficerPage() {
         </div>
       )}
 
-      {/* Recently completed */}
       {completed.length > 0 && (
         <div>
           <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">

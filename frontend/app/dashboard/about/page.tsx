@@ -186,7 +186,6 @@ export default function AboutPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-12 pb-12">
 
-      {/* Hero */}
       <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-aqi-good/10 p-8 sm:p-12 shadow-panel">
         <Leaf
           aria-hidden
@@ -228,7 +227,6 @@ export default function AboutPage() {
         </div>
       </div>
 
-      {/* What is AirIQ */}
       <section>
         <h2 className="text-xl font-bold mb-2">What is AirIQ?</h2>
         <p className="text-muted-foreground text-sm leading-relaxed max-w-3xl mb-6">
@@ -253,7 +251,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Capabilities */}
       <section>
         <h2 className="text-xl font-bold mb-1">What It Shows</h2>
         <p className="text-sm text-muted-foreground mb-6">
@@ -277,7 +274,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Use Cases */}
       <section>
         <h2 className="text-xl font-bold mb-1">Who Uses It & How</h2>
         <p className="text-sm text-muted-foreground mb-6">
@@ -303,7 +299,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* How to Use */}
       <section>
         <h2 className="text-xl font-bold mb-1">How to Use</h2>
         <p className="text-sm text-muted-foreground mb-6">
@@ -330,7 +325,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Data Sources & Tech */}
       <section>
         <h2 className="text-xl font-bold mb-1">Data Sources</h2>
         <p className="text-sm text-muted-foreground mb-6">
@@ -354,7 +348,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Footer callout */}
       <div className="relative overflow-hidden rounded-2xl border border-aqi-good/30 bg-gradient-to-br from-aqi-good/10 via-card to-primary/10 p-6 text-center">
         <Leaf
           aria-hidden

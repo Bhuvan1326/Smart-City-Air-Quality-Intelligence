@@ -65,9 +65,6 @@ function vulnerabilityLevelStyle(level: VulnerabilityLevel): { label: string; cl
   return map[level];
 }
 
-// Marker color for the currently selected map metric. Returns a neutral
-// gray for "unavailable"/null so the map never implies a value that
-// wasn't actually computed.
 function markerColorFor(score: ExposureScore, metric: MapMetric): string {
   if (metric === "aqi") {
     return score.aqi != null ? getAQIColorHex(score.aqi) : "#6b7280";
@@ -93,16 +90,11 @@ function DemographicsEditor({ wardId, city, existingPopulation }: { wardId: stri
   });
   const existingRecord = existingRecords?.find((r) => r.ward_id === wardId);
 
-  // Prefill the editor from whatever is already on file the first time a
-  // record resolves, so opening "Edit" doesn't silently blank out
-  // sensitive-sites/green-cover/source fields that already have real
-  // values (population is already handled via existingPopulation prop).
   useEffect(() => {
     if (!existingRecord) return;
     setSites((prev) => (prev === "" ? existingRecord.sensitive_sites_count?.toString() ?? "" : prev));
     setGreenCover((prev) => (prev === "" ? existingRecord.green_cover_pct?.toString() ?? "" : prev));
     setNote((prev) => (prev === "" ? existingRecord.source_note ?? "" : prev));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingRecord?.id]);
 
   const saveMutation = useMutation({
@@ -301,7 +293,6 @@ function ExposureMap({
     [scores]
   );
 
-  // ── Map setup ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (!mapContainer.current) return;
     if (!mapboxToken) {
@@ -326,7 +317,6 @@ function ExposureMap({
         try {
           map.remove();
         } catch {
-          // already torn down / style never finished loading — fine.
         }
         return;
       }
@@ -353,15 +343,12 @@ function ExposureMap({
       try {
         mapRef.current?.remove();
       } catch {
-        // fine — map may already be torn down.
       }
       mapRef.current = null;
       setMapLoaded(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapboxToken, center[0], center[1]]);
 
-  // ── Draw / refresh markers whenever scores or the selected metric change ──
   useEffect(() => {
     if (!mapLoaded || !mapRef.current) return;
 
@@ -551,8 +538,6 @@ export default function ExposurePage() {
     refetchInterval: 120_000,
   });
 
-  // A ward selected on a previous city's map shouldn't linger once the
-  // city changes underneath it (would silently show stale details).
   useEffect(() => {
     setSelectedWardId(null);
   }, [selectedCity]);

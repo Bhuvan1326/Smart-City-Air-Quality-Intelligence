@@ -2,12 +2,6 @@
 
 import { useMemo } from "react";
 
-/**
- * Small deterministic PRNG (mulberry32) so particle layout is identical on
- * every render -- including the very first server render -- instead of being
- * re-rolled with Math.random() on each re-render or mismatching between
- * server and client hydration.
- */
 function mulberry32(seed: number) {
   return function random() {
     seed |= 0;
@@ -32,7 +26,6 @@ interface Particle {
   tier: ParticleTier;
 }
 
-/** Blue / cyan / soft-green / neutral, in line with the AirIQ brand palette. */
 const PARTICLE_COLORS = [
   "hsl(217 72% 58%)",
   "hsl(199 85% 60%)",
@@ -43,12 +36,6 @@ const PARTICLE_COLORS = [
 const TOTAL_PARTICLES = 36;
 const SEED = 88172645;
 
-/**
- * Generates the full particle set once. The first 12 are the "base" tier
- * (shown on every viewport), the next 12 are "md" (tablet and up), and the
- * last 12 are "lg" (desktop only) -- so density scales up with screen size
- * via CSS breakpoints alone, with no resize listener or client-only state.
- */
 function generateParticles(): Particle[] {
   const random = mulberry32(SEED);
   const particles: Particle[] = [];
@@ -71,8 +58,6 @@ function generateParticles(): Particle[] {
   return particles;
 }
 
-// Computed once at module scope -- shared by every mount, never regenerated
-// on re-render.
 const PARTICLES = generateParticles();
 
 const TIER_VISIBILITY_CLASS: Record<ParticleTier, string> = {
@@ -81,16 +66,6 @@ const TIER_VISIBILITY_CLASS: Record<ParticleTier, string> = {
   lg: "hidden lg:block",
 };
 
-/**
- * Subtle animated atmospheric background: small floating particles evoking
- * air / PM2.5 / wind movement behind the login card.
- *
- * Purely decorative -- `aria-hidden` and `pointer-events-none` throughout so
- * it's invisible to assistive tech and never intercepts clicks on the form
- * above it. Motion is driven entirely by the `air-particle` /
- * `float-particle` CSS in globals.css, which is already disabled by the
- * project-wide `prefers-reduced-motion` rule there.
- */
 export function AirParticlesBackground() {
   const particles = useMemo(() => PARTICLES, []);
 

@@ -11,9 +11,6 @@ from app.schemas.base import APIResponse
 
 router = APIRouter(prefix="/replay", tags=["AQI Replay & Timeline"])
 
-# cause_category (real, stored) -> most plausible driving pollutant. There is
-# no pollutant column on anomaly_events, so this is a reasonable mapping from
-# the recorded cause rather than a fabricated value.
 _CAUSE_TO_POLLUTANT = {
     "vehicular": "no2",
     "industrial": "so2",
@@ -90,7 +87,6 @@ async def get_aqi_replay_data(
     )
     rows = [dict(row._mapping) for row in result]
 
-    # Pivot into frames: [{timestamp, wards: {W01: aqi, W02: aqi, ...}}]
     frames: dict[str, dict] = {}
     for row in rows:
         bucket_str = str(row["bucket"])
@@ -143,7 +139,6 @@ async def get_root_cause_timeline(
 
     data = dict(row._mapping)
 
-    # Enrich with hourly AQI leading up to the spike
     detected_at = data["detected_at"]
     lead_up = await session.execute(
         text(
@@ -172,7 +167,6 @@ async def get_root_cause_timeline(
     )
     lead_up_data = [dict(r._mapping) for r in lead_up]
 
-    # Attribution at time of spike
     attr = await session.execute(
         text(
             """

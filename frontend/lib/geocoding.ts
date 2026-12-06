@@ -1,14 +1,3 @@
-/**
- * Shared geocoding helper. Reuses the project's existing Mapbox
- * integration (the same NEXT_PUBLIC_MAPBOX_TOKEN already required for the
- * Heatmap/Route Analysis maps) instead of introducing a new provider, per
- * the "reuse an existing provider if one is configured" rule.
- *
- * User-facing forms should show a place-name input and resolve it to
- * coordinates through `geocodeLocation` before calling the existing
- * lat/lon-based backend APIs — the backend/DB continue to use
- * latitude/longitude exactly as before.
- */
 
 export interface GeocodeResult {
   latitude: number;
@@ -18,12 +7,6 @@ export interface GeocodeResult {
 
 export class GeocodingError extends Error {}
 
-/**
- * Resolve a free-text location name to coordinates.
- * Throws `GeocodingError` with a user-safe message on failure — callers
- * should catch it and show that message rather than silently sending
- * invalid/fallback coordinates to the backend.
- */
 export async function geocodeLocation(
   query: string,
   options?: { city?: string; proximity?: [number, number] }
@@ -40,9 +23,6 @@ export async function geocodeLocation(
     );
   }
 
-  // Bias results toward the selected city so short queries (e.g. a
-  // landmark name) resolve to the right place, without hard-coding any
-  // city-specific behavior.
   const fullQuery = options?.city ? `${trimmed}, ${options.city}` : trimmed;
   const params = new URLSearchParams({
     access_token: token,

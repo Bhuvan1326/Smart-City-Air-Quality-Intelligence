@@ -218,7 +218,7 @@ test("freshnessLabel covers every backend freshness status", () => {
 });
 
 test("markerDiameterForZoom shrinks circles at country-level zoom", () => {
-  const countryZoom = markerDiameterForZoom(4.2); // INDIA_DEFAULT_ZOOM
+  const countryZoom = markerDiameterForZoom(4.2);
   assert.ok(countryZoom < 40, "must be smaller than the old fixed 40px circle");
   assert.ok(countryZoom >= 14, "must stay large enough to remain clickable");
 });

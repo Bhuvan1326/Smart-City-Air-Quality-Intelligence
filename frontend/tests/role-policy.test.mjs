@@ -6,7 +6,6 @@ import {
   isAnalystRole,
 } from "../lib/role-policy.ts";
 
-// Mirrors backend RequireAnalyst (backend/app/api/deps.py).
 test("only admin and pollution officer are analyst roles", () => {
   assert.deepEqual([...ANALYST_ROLES].sort(), [
     "city_administrator",
@@ -24,7 +23,6 @@ test("modules backed by analyst-only APIs are flagged", () => {
   assert.equal(isAnalystOnlyModule("intelligence", "analytics"), true);
   assert.equal(isAnalystOnlyModule("intelligence", "simulator"), true);
   assert.equal(isAnalystOnlyModule("ai", "agents"), true);
-  // Not analyst-only: everyone may use these.
   assert.equal(isAnalystOnlyModule("intelligence", "recommendations"), false);
   assert.equal(isAnalystOnlyModule("ai", "assistant"), false);
   assert.equal(isAnalystOnlyModule("operations", "enforcement"), false);

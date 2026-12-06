@@ -42,7 +42,6 @@ export default function AICenterPage() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  // AI Agents API is analyst-only (admin/officer) on the backend.
   useModuleAccessGuard("ai", activeModule, "assistant");
   const visibleModules = filterModulesForRole("ai", MODULES, user?.role);
 

@@ -71,8 +71,6 @@ METHODOLOGY = (
     "each component's `note` for its specific derivation."
 )
 
-# Every component the score reports on, in a fixed display order. This is
-# also where indicators_total (9) comes from.
 _COMPONENT_NAMES: tuple[str, ...] = (
     "air_quality",
     "energy",
@@ -85,9 +83,9 @@ _COMPONENT_NAMES: tuple[str, ...] = (
     "mobility",
 )
 
-_AQI_CEILING = 300.0  # CPCB/US-AQI "hazardous" ceiling used only to normalize 0-100
-_ENERGY_CEILING_GCO2_PER_KWH = 900.0  # coal-heavy-grid ceiling, used only to normalize
-_CARBON_CEILING_TON_PER_YEAR = 5000.0  # heuristic city-scale ceiling for normalization
+_AQI_CEILING = 300.0
+_ENERGY_CEILING_GCO2_PER_KWH = 900.0
+_CARBON_CEILING_TON_PER_YEAR = 5000.0
 
 _HEAT_RISK_SCORE = {
     HeatRiskLevel.LOW: 100.0,
@@ -107,7 +105,7 @@ def _clamp(value: float, low: float = 0.0, high: float = 100.0) -> float:
 class SustainabilityComponent:
     name: str
     score: float | None
-    classification: str  # OBSERVED | CALCULATED | ESTIMATED | HISTORICAL | UNAVAILABLE
+    classification: str
     note: str
 
 

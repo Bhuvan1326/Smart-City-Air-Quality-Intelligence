@@ -52,7 +52,7 @@ class SimulationResponse(BaseModel):
 @router.get("/scenarios", response_model=APIResponse[list[dict]])
 async def list_scenarios(current_user: CurrentUser) -> APIResponse[list[dict]]:
     """List all available what-if scenarios with parameters."""
-    sim = WhatIfSimulator(None)  # type: ignore
+    sim = WhatIfSimulator(None)
     scenarios = await sim.list_scenarios()
     return APIResponse(data=scenarios)
 
@@ -150,18 +150,16 @@ async def digital_twin_dispersion(
     current_hour = datetime.now(UTC).hour
     stability = classify_stability(wind_speed, current_hour)
     u = max(wind_speed, 0.5)
-    H = 20.0  # effective stack height (m)
+    H = 20.0
 
     grid_points = []
     for di in range(-5, 6):
         for dj in range(-5, 6):
             lon = cx + di * 0.008
             lat = cy + dj * 0.008
-            # Distance from source in km
             x_km = di * 0.008 * 111.32 * math.cos(math.radians(cy))
             y_km = dj * 0.008 * 110.54
 
-            # Wind-axis projection
             wind_x = math.cos(wind_dir_rad)
             wind_y = math.sin(wind_dir_rad)
             along_wind_m = (x_km * wind_x + y_km * wind_y) * 1000
@@ -173,7 +171,7 @@ async def digital_twin_dispersion(
                 _sigma_y, sigma_z = plume_spread(along_wind_m, stability)
                 ground_term = math.exp(
                     -0.5 * (H / sigma_z) ** 2
-                )  # elevated-source ground-level factor
+                )
                 concentration = (
                     gaussian_plume_concentration(
                         along_wind_m,
@@ -184,7 +182,7 @@ async def digital_twin_dispersion(
                     )
                     * ground_term
                 )
-                concentration = min(concentration * 1e6, 500)  # μg/m³ cap
+                concentration = min(concentration * 1e6, 500)
 
             aqi_contribution = min(500, int(concentration * 0.8))
             grid_points.append(

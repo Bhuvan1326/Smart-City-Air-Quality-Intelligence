@@ -27,7 +27,7 @@ from app.core.config import settings
 from app.core.logging import logger
 
 _SOURCE = (
-    "VIIRS_SNPP_NRT"  # 375m resolution, good balance of coverage vs. false positives
+    "VIIRS_SNPP_NRT"
 )
 
 
@@ -36,8 +36,8 @@ class ThermalHotspot:
     latitude: float
     longitude: float
     brightness_kelvin: float
-    confidence: str  # "low" | "nominal" | "high" (VIIRS) or numeric (MODIS)
-    frp_megawatts: float | None  # Fire Radiative Power — intensity proxy
+    confidence: str
+    frp_megawatts: float | None
     acquired_date: str
     day_night: str
 
@@ -53,7 +53,7 @@ class NasaFirmsClient:
 
     async def fetch_hotspots(
         self,
-        bbox: tuple[float, float, float, float],  # (min_lon, min_lat, max_lon, max_lat)
+        bbox: tuple[float, float, float, float],
         days_back: int = 1,
     ) -> list[ThermalHotspot]:
         if not self.is_configured:

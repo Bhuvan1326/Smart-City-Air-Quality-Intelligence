@@ -3,8 +3,6 @@ import asyncio
 from app.core.config import settings
 from app.core.logging import logger
 
-# Health advisory templates per language and risk level
-# Written in natural advisory tone — not government circular style
 TEMPLATES = {
     "en": {
         "high": {
@@ -65,7 +63,6 @@ def _get_risk_level(aqi: int) -> str:
 
 
 def _get_vulnerability_groups(ward: str) -> list[str]:
-    # In production, crossed with actual ward vulnerability layer DB
     groups = ["elderly", "children"]
     if ward in ("W01", "W02", "W08"):
         groups.append("schools")
@@ -111,7 +108,6 @@ async def _alerts_async():
             if risk is None or risk == "moderate":
                 continue
 
-            # Skip if alert sent for this ward in last 2 hours
             existing = await session.execute(
                 text(
                     """
@@ -130,7 +126,7 @@ async def _alerts_async():
 
             for lang, templates in TEMPLATES.items():
                 if risk not in templates:
-                    level_key = "high"  # fallback
+                    level_key = "high"
                 else:
                     level_key = risk
 

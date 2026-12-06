@@ -42,8 +42,6 @@ export default function IntelligencePage() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
 
-  // Citizens must not be able to reach Analytics, even by typing the URL
-  // directly — see requirement 6 (Citizen Access Control).
   useModuleAccessGuard("intelligence", activeModule, "recommendations");
   const visibleModules = filterModulesForRole("intelligence", MODULES, user?.role);
 

@@ -16,9 +16,6 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.core.config import settings
 
-# The API mostly serves JSON, but /docs and /redoc render a Swagger/ReDoc UI
-# that needs to load its own inline scripts/styles from a CDN, so the CSP is
-# relaxed only for those paths.
 _DOCS_PATHS = ("/docs", "/redoc")
 
 _BASE_CSP = (
@@ -58,7 +55,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         )
 
         if settings.is_production:
-            # Only advertise HSTS over an actual TLS deployment (production).
             response.headers["Strict-Transport-Security"] = (
                 "max-age=63072000; includeSubDomains; preload"
             )

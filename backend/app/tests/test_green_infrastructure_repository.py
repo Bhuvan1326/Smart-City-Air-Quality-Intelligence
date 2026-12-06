@@ -41,10 +41,6 @@ async def test_get_latest_valid_by_station_excludes_synthetic_and_invalid():
 
     sql = str(session.last_statement)
     assert "quality_flag" in sql
-    # Compiled SQLAlchemy NOT IN renders as "NOT IN" against a bound
-    # expanding parameter list — assert the exclusion clause is present
-    # rather than the literal values (which aren't inlined into the SQL
-    # text at compile time).
     assert "NOT IN" in sql.upper()
 
 

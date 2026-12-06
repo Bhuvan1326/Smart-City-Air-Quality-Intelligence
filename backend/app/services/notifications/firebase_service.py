@@ -34,7 +34,7 @@ class PushResult:
 
 
 class FirebaseService:
-    _app = None  # lazily-initialized firebase_admin App, shared across instances
+    _app = None
 
     def __init__(self) -> None:
         self._messaging = None
@@ -61,7 +61,7 @@ class FirebaseService:
                 cred_info = json.loads(raw)
                 cred = credentials.Certificate(cred_info)
             else:
-                cred = credentials.Certificate(raw)  # path to file
+                cred = credentials.Certificate(raw)
             FirebaseService._app = firebase_admin.initialize_app(
                 cred, {"projectId": settings.FIREBASE_PROJECT_ID}
             )

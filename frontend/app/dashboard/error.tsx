@@ -3,12 +3,6 @@
 import { useEffect } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 
-/**
- * Scoped to the /dashboard route segment — a crash in one dashboard page
- * shows this fallback in place of that page's content while the sidebar
- * and shell (rendered by dashboard/layout.tsx) stay intact and navigable,
- * rather than the whole app going down.
- */
 export default function DashboardError({
   error,
   reset,
@@ -17,7 +11,6 @@ export default function DashboardError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // eslint-disable-next-line no-console
     console.error("Unhandled dashboard page error:", error);
   }, [error]);
 

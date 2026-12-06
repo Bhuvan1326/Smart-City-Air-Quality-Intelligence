@@ -25,8 +25,6 @@ def test_every_sortie_returns_to_launch_point():
 
 def test_battery_limit_forces_multiple_sorties_for_large_area():
     planner = DronePlanner()
-    # A modest area with a small (but individually reachable) battery
-    # budget should require multiple sorties rather than one giant loop.
     result = planner.plan_coverage(
         "hotspot-3",
         bbox=(18.500, 73.800, 18.506, 73.806),
@@ -38,13 +36,11 @@ def test_battery_limit_forces_multiple_sorties_for_large_area():
     for sortie in result.sorties:
         assert (
             sortie.estimated_duration_minutes <= 3.5
-        )  # small tolerance for the final return leg
+        )
 
 
 def test_unreachable_waypoints_are_excluded_not_force_included():
     planner = DronePlanner()
-    # Area far larger than what a 2-minute battery budget could ever reach,
-    # even on a dedicated single-point sortie from the launch point.
     result = planner.plan_coverage(
         "hotspot-3b",
         bbox=(18.40, 73.70, 18.60, 73.95),
@@ -60,7 +56,7 @@ def test_unreachable_waypoints_are_excluded_not_force_included():
 def test_no_fly_zone_excludes_waypoints():
     planner = DronePlanner()
     center_lat, center_lon = 18.505, 73.805
-    no_fly = [(center_lat, center_lon, 300.0)]  # 300m radius no-fly zone at bbox center
+    no_fly = [(center_lat, center_lon, 300.0)]
 
     without_nfz = planner.plan_coverage(
         "hotspot-4a", bbox=(18.50, 73.80, 18.51, 73.81), swath_meters=80
@@ -95,7 +91,6 @@ def test_geojson_export_is_valid_feature_collection():
 
 def test_entirely_blocked_area_returns_empty_plan():
     planner = DronePlanner()
-    # No-fly zone radius large enough to cover the whole bbox.
     no_fly = [(18.505, 73.805, 5000.0)]
     result = planner.plan_coverage(
         "hotspot-6",

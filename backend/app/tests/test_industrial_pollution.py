@@ -62,8 +62,6 @@ def test_never_confirms_source_only_possible():
 
 
 def test_deviation_without_regulatory_signal_not_flagged_as_source():
-    # Elevated AQI relative to baseline, but the site is fully compliant and
-    # attribution isn't elevated — should NOT flag as a possible contributing source.
     result = assess_industrial_zone(
         source_name="Compliant Site",
         ward_id="W08",
@@ -104,10 +102,6 @@ def test_attribution_alone_can_trigger_contributing_source_flag():
     assert result.possible_contributing_source is True
 
 
-# ─── Endpoint / DB integration tests ──────────────────────────────────────
-#
-# These exercise the real ORM query path and the full response shape, not
-# just the pure risk-assessment function above.
 
 
 async def _make_source(
@@ -155,11 +149,6 @@ async def _make_station_with_reading(
     no2: float = 55.0,
     station_code: str | None = None,
 ) -> MonitoringStation:
-    # For Pune, this must be one of the six authoritative PUNE_LIVE_* codes
-    # (see app.services.pune_current_aqi.get_pune_live_stations) -- the
-    # endpoint now only considers those as "nearest station" candidates for
-    # Pune, so an arbitrary TEST-IND-* code would silently be excluded
-    # (requirement 1/7). Non-Pune cities are unaffected.
     if station_code is None:
         station_code = "PUNE_LIVE_SPPU" if city == "Pune" else f"TEST-IND-{lat}-{lon}"
     station = MonitoringStation(
@@ -188,9 +177,6 @@ async def _make_station_with_reading(
     )
     db_session.add(reading)
 
-    # Baseline window: readings 2h-3d old, averaging to a lower AQI so the
-    # endpoint's baseline SQL and the deviation math both have real data
-    # to work with instead of falling back to "no baseline available".
     for hours_ago, baseline_aqi in ((6, 100), (30, 110), (54, 90)):
         db_session.add(
             AQIReading(
@@ -280,7 +266,6 @@ async def test_endpoint_returns_real_db_backed_zones_with_full_field_set(
     assert zone["nearest_station_distance_km"] == pytest.approx(0.0, abs=0.1)
     assert zone["status"] == "environmental_anomaly_detected"
     assert zone["possible_contributing_source"] is True
-    # Never a confirmed-source claim, only ever "possible".
     assert all("confirmed" not in o.lower() for o in zone["supporting_observations"])
 
 

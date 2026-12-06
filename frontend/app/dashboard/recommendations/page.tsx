@@ -25,8 +25,6 @@ export default function RecommendationsPage() {
     refetchInterval: 120_000,
   });
 
-  // Wards are city-specific — derive the selectable list from this city's
-  // actual stations instead of a hard-coded Pune ward list.
   const { data: cityStations } = useQuery({
     queryKey: ["stations-for-wards", selectedCity],
     queryFn: () => aqiApi.stations(selectedCity, 1, { liveOnly: true }),

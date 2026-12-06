@@ -13,7 +13,7 @@ from app.services import media_access
 
 pytestmark = pytest.mark.integration
 PW = "Passw0rd!123"
-JPEG = b"\xff\xd8\xff\xe0" + b"0" * 64  # tiny fake jpeg payload (test fixture)
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 64
 
 
 async def _user(db, client, email, role):
@@ -62,7 +62,7 @@ async def world(db_session, client, media_root):
     d = media_root / "evidence" / str(issue_id)
     d.mkdir(parents=True)
     (d / "a.jpg").write_bytes(JPEG)
-    orphan = media_root / "evidence" / str(uuid.uuid4())  # e.g. enforcement action
+    orphan = media_root / "evidence" / str(uuid.uuid4())
     orphan.mkdir(parents=True)
     (orphan / "b.jpg").write_bytes(JPEG)
     return {
@@ -110,7 +110,6 @@ async def test_path_traversal_and_bad_shapes_are_404(client, world):
 @pytest.mark.asyncio
 async def test_signed_link_lifecycle(client, world):
     p, h = world["issue_path"], world["h"]
-    # Minting requires authorization on the file.
     assert (
         await client.post(
             "/api/v1/media/signed-url", json={"path": p}, headers=h["other"]
@@ -121,9 +120,7 @@ async def test_signed_link_lifecycle(client, world):
     )
     assert r.status_code == 200
     url = r.json()["data"]["url"]
-    # No Authorization header needed for the signed link.
     assert (await client.get(url)).status_code == 200
-    # Tampered signature / different file / expired are rejected.
     assert (await client.get(url[:-4] + "0000")).status_code == 403
     rel = p[len("/media/") :]
     exp, sig = media_access.sign(rel)

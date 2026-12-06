@@ -107,10 +107,8 @@ async def test_refresh_reuse_is_rejected_and_revokes_family(fake_redis):
     )
 
     await register_refresh_token("fam-2", "jti-old", ttl_seconds=3600)
-    # Simulate rotation: server now expects jti-new
     await register_refresh_token("fam-2", "jti-new", ttl_seconds=3600)
 
-    # Attacker replays the old (already-rotated-out) token
     result = await validate_and_rotate("fam-2", "jti-old")
     assert result is False
     assert await is_family_revoked("fam-2") is True

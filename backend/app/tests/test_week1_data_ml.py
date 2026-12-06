@@ -20,14 +20,13 @@ def _frame(wards=("W01", "W02", "W03"), hours=6, drop=None):
     rows = []
     base = datetime(2026, 1, 1, tzinfo=UTC)
     for h in range(hours):
-        for i, w in enumerate(wards):  # interleaved by hour, like the SQL
+        for i, w in enumerate(wards):
             if drop and (w, h) in drop:
                 continue
             rows.append(
                 {
                     "hour": base + timedelta(hours=h),
                     "ward_id": w,
-                    # unique, decodable value: ward index*1000 + hour
                     "avg_aqi": float(i * 1000 + h),
                     "avg_temp": 25.0,
                     "avg_humidity": 50.0,
@@ -40,7 +39,6 @@ def _frame(wards=("W01", "W02", "W03"), hours=6, drop=None):
 def test_target_is_same_ward_next_hour():
     out = build_training_frame(_frame())
     assert len(out) > 0
-    # Same ward, exactly one hour later => target == avg_aqi + 1.
     assert ((out["target_aqi"] - out["avg_aqi"]) == 1.0).all()
 
 
@@ -55,7 +53,7 @@ def test_old_global_shift_would_have_mislabelled_rows():
 def test_gap_in_hours_drops_row_instead_of_bridging():
     out = build_training_frame(_frame(drop={("W01", 2)}))
     w01 = out[out["ward_id"] == "W01"]
-    assert 1.0 not in set(w01["avg_aqi"])  # hour 1 -> missing hour 2: no label
+    assert 1.0 not in set(w01["avg_aqi"])
     assert 2.0 not in set(w01["avg_aqi"])
 
 

@@ -5,7 +5,6 @@ import { get, post, patch, del, postForBlob, BASE_URL } from "./client";
 export const authApi = {
   login: (email: string, password: string) =>
     post<{ access_token: string; refresh_token: string; expires_in: number }>("/auth/login", { email, password }),
-  // No `role`: the backend always creates citizens (a body role is ignored by design).
   register: (data: { email: string; password: string; full_name: string; city?: string }) =>
     post<{ id: string; email: string }>("/auth/register", data),
   me: () => get<{ id: string; email: string; full_name: string; role: string; city: string | null; ward_id: string | null; preferred_language: string }>("/auth/me"),
@@ -13,7 +12,6 @@ export const authApi = {
     post("/auth/logout", { refresh_token: Cookies.get("refresh_token") ?? null }),
 };
 
-// ─── KPIs ───────────────────────────────────────────────────────────────────
 
 export interface DataFreshnessKpi {
   city: string;
@@ -38,13 +36,11 @@ export const kpiApi = {
     get<DataFreshnessKpi>(`/kpi/data-freshness?city=${encodeURIComponent(city)}`),
 };
 
-// ─── Dashboard ────────────────────────────────────────────────────────────────
 
 export const dashboardApi = {
   overview: (city: string) => get<DashboardOverview>(`/dashboard/overview?city=${city}`),
 };
 
-// ─── System / Transparency ──────────────────────────────────────────────────────
 
 export interface ProviderStatus {
   configured: boolean;
@@ -74,11 +70,9 @@ export const systemApi = {
   },
 };
 
-// ─── AQI ──────────────────────────────────────────────────────────────────────
 
 export const aqiApi = {
   live: (city: string) => get<LiveAQIItem[]>(`/aqi/live?city=${city}`),
-  /** India-wide view: stations across every city that has monitoring data. */
   liveAllCities: () => get<LiveAQIItem[]>(`/aqi/live?scope=all`),
   history: (params: {
     station_id?: string;
@@ -122,18 +116,13 @@ export const aqiApi = {
     page?: number;
     page_size?: number;
   }) => get<PaginatedResponse<IndiaAQIObservation>>(`/aqi/india`, params as Record<string, unknown>),
-  /** Distinct states actually present in the India AQI data — NOT a
-   * static list of India's states. See backend
-   * app/services/india_aqi.get_india_states. */
   indiaStates: () => get<string[]>(`/aqi/india/states`),
-  /** India heatmap: all real OpenAQ-backed latest observations stored by the backend. */
   indiaHeatmap: (includeSynthetic = false) =>
     get<IndiaAQIObservation[]>(
       `/aqi/india/heatmap${includeSynthetic ? "?include_synthetic=true" : ""}`,
     ),
 };
 
-// ─── Forecast ─────────────────────────────────────────────────────────────────
 
 export const forecastApi = {
   city: (city: string, hoursAhead = 24) =>
@@ -142,7 +131,6 @@ export const forecastApi = {
     get<WardForecastSummary>(`/forecast/${wardId}?city=${city}${live ? "&live=true" : ""}`),
 };
 
-// ─── Attribution ──────────────────────────────────────────────────────────────
 
 export const attributionApi = {
   live: (city: string) => get<Attribution[]>(`/attribution/live?city=${city}`),
@@ -159,7 +147,6 @@ export const enforcementApi = {
   update: (id: string, data: { status?: string; notes?: string; outcome_score?: number; evidence_urls?: string[] }) =>
     patch<EnforcementAction>(`/enforcement/${id}`, data),
   get: (id: string) => get<EnforcementAction>(`/enforcement/${id}`),
-  // Impact Ledger — measured before/after outcomes (Week 3).
   recordOutcome: (id: string, data: RecordInterventionOutcome) =>
     post<InterventionOutcome>(`/enforcement/${id}/outcome`, data),
   listOutcomes: (params?: { city?: string; page?: number; page_size?: number }) =>
@@ -193,7 +180,6 @@ export interface RecordInterventionOutcome {
   carbon_saved_kg?: number;
 }
 
-// ─── Mitigation Recommendations ────────────────────────────────────────────────
 
 export interface RecommendedAction {
   action: string;
@@ -220,7 +206,6 @@ export const mitigationApi = {
     get<MitigationRecommendation>(`/mitigation/recommendations`, params as Record<string, unknown>),
 };
 
-// ─── Population Exposure ───────────────────────────────────────────────────────
 
 export type ExposureLevel = "low" | "moderate" | "high" | "very_high" | "unavailable";
 export type PopulationBand = "low" | "moderate" | "high";
@@ -568,7 +553,6 @@ export const civicApi = {
     ),
 };
 
-// ─── Construction & Dust Intelligence ──────────────────────────────────────────
 
 export type DustRiskLevel = "low" | "moderate" | "high";
 
@@ -627,7 +611,6 @@ export interface GreenInfrastructureScore {
   recommended_intervention: InterventionType | null;
   rationale: string[];
 
-  // Provenance, matching GET /aqi/live's fields.
   reading_timestamp: string | null;
   data_source: "OpenAQ" | "stale" | "unavailable";
   is_live: boolean;
@@ -648,7 +631,6 @@ export const greenInfrastructureApi = {
   priority: (city: string) => get<GreenInfrastructureReport>(`/green-infrastructure/priority?city=${encodeURIComponent(city)}`),
 };
 
-// ─── Waste-Burning & Circular Economy Intelligence ─────────────────────────────
 
 export type WasteBurningConfidence = "none" | "low" | "moderate" | "high";
 
@@ -675,7 +657,6 @@ export const wasteBurningApi = {
   events: (city: string) => get<WasteBurningReport>(`/waste-burning/events?city=${encodeURIComponent(city)}`),
 };
 
-// ─── Smart Mobility Intelligence (Route Comparison) ────────────────────────────
 
 export interface RouteWaypoint {
   latitude: number;
@@ -725,7 +706,6 @@ export const smartMobilityApi = {
   compareRoutes: (data: CompareRoutesRequest) => post<RouteComparison>(`/aqi/compare-routes`, data),
 };
 
-// ─── Industrial Pollution Intelligence ─────────────────────────────────────────
 
 export type DeviationLevel = "normal" | "moderate" | "significant";
 
@@ -763,9 +743,7 @@ export const industrialPollutionApi = {
   risk: (city: string) => get<IndustrialPollutionReport>(`/sources/industrial-risk?city=${encodeURIComponent(city)}`),
 };
 
-// ─── Alerts ───────────────────────────────────────────────────────────────────
 
-// ─── Notifications ────────────────────────────────────────────────────────────
 
 export interface AppNotification {
   id: string;
@@ -784,7 +762,6 @@ export const notificationsApi = {
   dismiss: (id: string) => del<null>(`/notifications/${id}`),
 };
 
-// ─── Alerts ───────────────────────────────────────────────────────────────────
 
 export const alertsApi = {
   list: (params?: { city?: string; ward_id?: string; page?: number }) =>
@@ -792,7 +769,6 @@ export const alertsApi = {
   create: (data: CreateAlert) => post<CitizenAlert>("/alerts", data),
 };
 
-// ─── Alert Thresholds ──────────────────────────────────────────────────────────
 
 export const alertThresholdsApi = {
   list: (city: string) =>
@@ -804,7 +780,6 @@ export const alertThresholdsApi = {
   remove: (id: string) => del<null>(`/alerts/thresholds/${id}`),
 };
 
-// ─── Analytics ────────────────────────────────────────────────────────────────
 
 export const analyticsApi = {
   city: (city: string, days = 30) =>
@@ -821,14 +796,12 @@ export const analyticsApi = {
   },
 };
 
-// ─── AI Assistant ─────────────────────────────────────────────────────────────
 
 export const assistantApi = {
   chat: (message: string, city: string, history: { role: string; content: string }[]) =>
     post<AssistantResponse>("/assistant/chat", { message, city, conversation_history: history }),
 };
 
-// ─── Reports ──────────────────────────────────────────────────────────────────
 
 export const reportsApi = {
   list: (city: string) => get<ReportItem[]>(`/reports?city=${city}`),
@@ -892,25 +865,16 @@ export interface AQIReading {
 }
 
 export interface LiveAQIItem {
-  /** Present once matched to a real OpenAQ location; null only when
-   * `unresolved` is true (a required station OpenAQ has no match for
-   * yet) — never a fabricated station. */
   station: Station | null;
   station_code: string;
   station_name: string;
   provider: string | null;
-  /** Present only when there's a current real observation for this
-   * station; null for "no data yet" / unresolved states — never a
-   * fabricated reading. */
   reading: AQIReading | null;
   aqi_category: string | null;
   health_message: string | null;
   trend: string | null;
-  /** "openaq" = real ground-station reading, "synthetic" = statistical fallback, "unavailable" = no current reading at all. */
   data_source: "openaq" | "synthetic" | "unavailable";
   freshness: FreshnessStatus;
-  /** True only for the Pune Live AQI view: this required
-   * station has not been matched to any real OpenAQ location yet. */
   unresolved: boolean;
 }
 
@@ -925,19 +889,6 @@ export interface AQIHistoryPoint {
   reading_count: number;
 }
 
-/** GET /aqi/india item — see backend/app/schemas/aqi.py
- * IndiaAQIObservationResponse. `aqi_category` uses the BACKEND's category
- * labels (e.g. "Unhealthy for Sensitive Groups"), which differ from this
- * app's own display label for the same range ("Unhealthy (Sensitive)",
- * see AQI_CATEGORY_DEFS in lib/utils.ts) — a pre-existing naming
- * difference. Any category filter value sent to /aqi/india must use the
- * backend's exact label, not the frontend's display label.
- *
- * A station discovered by OpenAQ but with no accepted observation yet is
- * still returned (never dropped) — `aqi`/every reading-derived field/
- * `observed_at`/`fetched_at`/`data_source`/`quality_flag` are then all
- * null and `freshness` is "unavailable". Treat a null `aqi` as "no data",
- * never as 0. */
 export interface IndiaAQIObservation {
   station_id: string;
   station_name: string;
@@ -962,9 +913,6 @@ export interface IndiaAQIObservation {
   fetched_at: string | null;
   data_source: "openaq" | "synthetic" | null;
   quality_flag: string | null;
-  /** "live" | "recent" | "stale" | "unavailable" — see backend
-   * app.services.data_freshness.classify_freshness. Prefer this over
-   * re-deriving freshness from observed_at on the frontend. */
   freshness: "live" | "recent" | "stale" | "unavailable";
 }
 
@@ -1071,9 +1019,7 @@ export interface ForecastItem {
   confidence_lower: number | null;
   confidence_upper: number | null;
   model_version: string;
-  /** Exact model artifact when known (live path only); null for stored forecasts. */
   model_artifact?: string | null;
-  /** How the value was produced. Optional: absent on responses cached before it existed. */
   source?: "trained_model" | "model_statistical_blend" | "statistical_fallback";
   contributing_factors: Record<string, number> | null;
   feature_importance: Record<string, number> | null;
@@ -1245,7 +1191,6 @@ export interface ReportItem {
   resolved_at: string | null;
 }
 
-// ─── GIS ──────────────────────────────────────────────────────────────────────
 
 export const gisApi = {
   wardBoundaries: (city: string) => get<Record<string, unknown>>(`/gis/ward-boundaries?city=${city}`),
@@ -1257,11 +1202,6 @@ export const gisApi = {
     get<HotspotCluster[]>(`/gis/hotspot-clusters?city=${city}&radius_km=${radiusKm}`),
 };
 
-// pollution_hotspots is a distinct endpoint from hotspot_clusters above:
-// spatial clustering of stations currently reporting unhealthy AQI
-// (last-hour average > 100), not the violation-based clustering
-// hotspotClusters uses. See backend/app/gis/operations.py
-// GISService.pollution_hotspots for the exact shape below.
 export interface PollutionHotspot {
   centroid_latitude: number;
   centroid_longitude: number;
@@ -1281,7 +1221,6 @@ export const pollutionHotspotsApi = {
     ),
 };
 
-// ─── Simulator ────────────────────────────────────────────────────────────────
 
 export const simulatorApi = {
   scenarios: () => get<ScenarioInfo[]>("/simulator/scenarios"),
@@ -1291,7 +1230,6 @@ export const simulatorApi = {
     get<DigitalTwinResult>(`/simulator/twin/dispersion?city=${city}&ward_id=${wardId}${windSpeed != null ? `&wind_speed=${windSpeed}` : ""}${windDir != null ? `&wind_direction=${windDir}` : ""}${emissionRate != null ? `&emission_rate_kg_hr=${emissionRate}` : ""}`),
 };
 
-// ─── Agents ───────────────────────────────────────────────────────────────────
 
 export const agentsApi = {
   run: (city: string, query?: string, wardId?: string, agentList?: string[]) => {
@@ -1308,7 +1246,6 @@ export const agentsApi = {
     get<CarbonEnforcementImpact>(`/agents/carbon-estimate/enforcement?source_type=${sourceType}&action_type=${actionType}&duration_days=${days}`),
 };
 
-// ─── Replay ───────────────────────────────────────────────────────────────────
 
 export const replayApi = {
   aqiHistory: (city: string, hours = 24, intervalMin = 30) =>
@@ -1319,9 +1256,6 @@ export const replayApi = {
     get<AnomalyEvent[]>(`/replay/anomalies?city=${city}&hours=${hours}${resolved != null ? `&resolved=${resolved}` : ""}`),
 };
 
-// anomaliesApi.list wraps the same /replay/anomalies endpoint as
-// replayApi.anomalies above (not a duplicate route — just the fuller
-// filter set the endpoint already supports: min_severity, pollutant).
 export const anomaliesApi = {
   list: (city: string, hours = 48, minSeverity?: string, pollutant?: string, resolved?: boolean) => {
     const params = new URLSearchParams({ city, hours: String(hours) });
@@ -1332,10 +1266,6 @@ export const anomaliesApi = {
   },
 };
 
-// ─── Model Performance ───────────────────────────────────────────────────────
-// Real backtested MAE/RMSE/R²/MAPE per forecast model version, computed
-// against actual historical AQI observations (see
-// backend/app/services/model_evaluation.py) — not a fabricated metric.
 
 export interface ModelPerformanceRecord {
   model_version: string;
@@ -1361,11 +1291,6 @@ export const modelPerformanceApi = {
     get<ModelPerformanceRecord | null>(`/model-performance/active?city=${encodeURIComponent(city)}&target=${target}`),
 };
 
-// ─── Traffic (Demo) ──────────────────────────────────────────────────────────
-// No live traffic feed is integrated for this endpoint (distinct from the
-// route-comparison traffic signal in app/services/traffic_provider.py) —
-// every reading here is explicitly is_simulated=true. See
-// backend/app/api/v1/endpoints/traffic.py.
 
 export interface TrafficReading {
   road_name: string;
@@ -1393,7 +1318,6 @@ export const trafficApi = {
     get<TrafficCorrelation>(`/traffic/correlation?city=${encodeURIComponent(city)}&hours=${hours}`),
 };
 
-// ─── Additional Types ─────────────────────────────────────────────────────────
 
 export interface RouteResult {
   waypoints: Array<{ name: string; ward_id: string; latitude: number; longitude: number; priority: number; distance_from_prev_km: number }>;
@@ -1434,10 +1358,6 @@ export interface SimulationResult {
   time_to_effect_hours: number;
   reasoning: string;
   dispersion_map: Array<{ latitude: number; longitude: number; aqi_delta: number }>;
-  // False when there's no live/recent reading from any authoritative
-  // current-AQI station to ground the simulation in (e.g. Pune's six
-  // PUNE_LIVE_* stations) — the UI must show an explicit "unavailable"
-  // state rather than presenting the zeroed-out numeric fields as real.
   data_available?: boolean;
   data_unavailable_reason?: string | null;
 }
@@ -1544,12 +1464,6 @@ export interface AnomalyEvent {
   detection_method: string;
 }
 
-// ─── Urban Energy Intelligence ──────────────────────────────────────────────
-// See backend/app/services/energy_provider.py: there is no universal free
-// worldwide real-time city electricity-demand API, so the only metric this
-// endpoint can honestly label "live" is grid carbon intensity (via
-// Electricity Maps' free tier). source_type distinguishes live / csv
-// ("latest available") / demo / unavailable — never a fabricated value.
 
 export type EnergySourceType = "live" | "csv" | "demo" | "unavailable";
 
@@ -1607,11 +1521,6 @@ export const energyApi = {
   renewableTrend: () => get<RenewableTrendResponse>("/energy/renewable-trend"),
 };
 
-// ─── Urban Heat Intelligence ────────────────────────────────────────────────
-// Air temperature is a genuine LIVE reading (Open-Meteo, no key needed).
-// mean_ndvi, when present, is a SATELLITE OBSERVATION (Sentinel-2), never
-// "live" — heat_risk is CALCULATED from both. See
-// backend/app/services/urban_heat.py for the full methodology.
 
 export interface HeatAssessment {
   latitude: number;
@@ -1720,13 +1629,6 @@ export const heatApi = {
     ),
 };
 
-// ─── City Sustainability Score ──────────────────────────────────────────────
-// Aggregates existing components (AQI, energy, carbon, waste, water, heat,
-// green infrastructure, civic performance) into one 0-100 score. A
-// component with no data on file is EXCLUDED (score: null), never zero or
-// an assumed average — indicators_available/indicators_total shows how
-// partial the score is. Mobility has no city-wide metric implemented yet
-// and is always unavailable. See backend/app/services/sustainability_score.py.
 
 export interface SustainabilityComponent {
   name: string;
@@ -1749,9 +1651,6 @@ export const sustainabilityApi = {
   score: (city: string) => get<SustainabilityScore>(`/sustainability/score?city=${encodeURIComponent(city)}`),
 };
 
-// ─── Nugen AI Insights (PCCOE Indradhanu Hackathon 2026) ──────────────────────
-// Inference runs on the backend through the deployed Nugen-aligned model;
-// the browser only ever talks to our own /api/backend proxy.
 
 export interface AirQualityInsightRequest {
   city?: string;

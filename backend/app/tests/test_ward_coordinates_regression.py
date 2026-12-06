@@ -11,7 +11,6 @@ def _assert_all_distinct(label: str, values: list):
     )
 
 
-# ─── Importable module-level dicts ─────────────────────────────────────────
 
 
 def test_langgraph_agents_ward_coords_are_distinct():
@@ -85,11 +84,6 @@ def test_seeder_local_ward_coords_are_distinct():
         _assert_all_distinct("seeder.py WARD_COORDS", list(d.values()))
 
 
-# ─── Cross-file consistency ─────────────────────────────────────────────────
-# Not strictly required for correctness (each file only needs internal
-# consistency to avoid the collapse bug), but any ward that appears in two
-# of these sources should agree, since they're meant to represent the same
-# real-world location.
 
 
 def test_w07_centroid_agrees_across_all_sources():
@@ -111,7 +105,7 @@ def test_w07_centroid_agrees_across_all_sources():
         "langgraph_agents": _WARD_COORDS["W07"],
         "gis_operations": tuple(
             reversed(PUNE_WARD_BOUNDARIES["W07"]["center"])
-        ),  # [lon,lat] -> (lat,lon)
+        ),
         "aqi_ingestion": (station["lat"], station["lon"]),
         **{f"seeder[{i}]": d["W07"] for i, d in enumerate(seeder_dicts)},
         **{f"attribution[{i}]": d["W07"] for i, d in enumerate(attribution_dicts)},

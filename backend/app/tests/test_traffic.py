@@ -40,8 +40,8 @@ def test_traffic_level_is_higher_during_evening_rush_hour_than_midday():
 
 
 def test_traffic_level_is_lower_on_weekends_than_weekdays_at_same_hour():
-    weekday = _traffic_level_for_hour(hour=8, day_of_week=1)  # Tuesday
-    weekend = _traffic_level_for_hour(hour=8, day_of_week=5)  # Saturday
+    weekday = _traffic_level_for_hour(hour=8, day_of_week=1)
+    weekend = _traffic_level_for_hour(hour=8, day_of_week=5)
     assert weekend < weekday
 
 

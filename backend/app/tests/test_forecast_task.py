@@ -13,7 +13,6 @@ from app.workers.tasks.forecast import (
     _statistical_forecast,
 )
 
-# ─── _build_forecast_features ──────────────────────────────────────────────
 
 
 def test_build_forecast_features_shape_and_order():
@@ -21,14 +20,12 @@ def test_build_forecast_features_shape_and_order():
         current_aqi=120.0, hour=8, day_of_week=2, ward="W03"
     )
     assert features.shape == (1, 8)
-    # [avg_aqi, hour_of_day, day_of_week, is_weekend, is_industrial,
-    #  avg_temp, avg_humidity, avg_wind]
     row = features[0]
     assert row[0] == 120.0
     assert row[1] == 8
     assert row[2] == 2
-    assert row[3] == 0  # Tuesday, not weekend
-    assert row[4] == 1  # W03 is industrial
+    assert row[3] == 0
+    assert row[4] == 1
 
 
 def test_build_forecast_features_weekend_and_non_industrial_flags():
@@ -36,8 +33,8 @@ def test_build_forecast_features_weekend_and_non_industrial_flags():
         current_aqi=80.0, hour=14, day_of_week=6, ward="W01"
     )
     row = features[0]
-    assert row[3] == 1  # Sunday is weekend
-    assert row[4] == 0  # W01 is not industrial
+    assert row[3] == 1
+    assert row[4] == 0
 
 
 def test_build_forecast_features_uses_documented_climatology_placeholders():
@@ -45,12 +42,11 @@ def test_build_forecast_features_uses_documented_climatology_placeholders():
         current_aqi=100.0, hour=10, day_of_week=1, ward="W02"
     )
     row = features[0]
-    assert row[5] == 26.0  # placeholder_temp
-    assert row[6] == 55.0  # placeholder_humidity
-    assert row[7] == 3.0  # placeholder_wind
+    assert row[5] == 26.0
+    assert row[6] == 55.0
+    assert row[7] == 3.0
 
 
-# ─── _statistical_forecast (no trained model) ──────────────────────────────
 
 
 def test_statistical_forecast_returns_one_entry_per_hour():
@@ -76,19 +72,15 @@ def test_statistical_forecast_entries_have_required_explainability_fields():
 
 
 def test_statistical_forecast_aqi_never_below_floor():
-    # Even with a very low current AQI + negative noise, forecasts are
-    # floored at 10 (never zero/negative, which wouldn't be a valid AQI).
     forecasts = _statistical_forecast(current_aqi=5.0, hours_ahead=24, ward="W06")
     assert all(f["aqi_forecast"] >= 10 for f in forecasts)
 
 
 def test_statistical_forecast_confidence_degrades_with_lookahead():
     forecasts = _statistical_forecast(current_aqi=100.0, hours_ahead=48, ward="W01")
-    # Confidence should be non-increasing as lookahead grows (allowing for
-    # the dispersion path being unused here, this is a pure hour-based decay).
     confidences = [f["confidence_score"] for f in forecasts]
     assert confidences[0] >= confidences[-1]
-    assert confidences[-1] >= 0.55  # floor from `max(0.55, 0.92 - h * 0.005)`
+    assert confidences[-1] >= 0.55
 
 
 def test_statistical_forecast_industrial_ward_has_higher_industrial_contribution():
@@ -100,7 +92,6 @@ def test_statistical_forecast_industrial_ward_has_higher_industrial_contribution
     )
 
 
-# ─── _statistical_forecast with a fake trained model ───────────────────────
 
 
 class _FakeModel:
@@ -114,9 +105,6 @@ class _FakeModel:
 
 
 def test_statistical_forecast_blends_model_prediction_at_h1():
-    # At h=1 the model gets full weight (model_weight = 1.0), so the
-    # forecast should equal the model's prediction almost exactly (up to
-    # int() truncation and any dispersion, which is None here).
     model = _FakeModel(prediction=250.0)
     forecasts = _statistical_forecast(
         current_aqi=100.0, hours_ahead=1, ward="W02", model=model
@@ -130,17 +118,12 @@ def test_statistical_forecast_model_weight_decays_toward_zero_by_h24():
     forecasts = _statistical_forecast(
         current_aqi=100.0, hours_ahead=30, ward="W02", model=model
     )
-    # By hour 25+, model_weight = max(0, 1 - (h-1)/24) is 0 -- the forecast
-    # should have fully decayed away from the model's constant 400 toward
-    # the bounded statistical estimate (nowhere near 400 with current_aqi=100).
     late_entry = forecasts[-1]
     assert late_entry["feature_importance"]["trained_model_weight"] == 0.0
     assert late_entry["aqi_forecast"] < 200
 
 
 def test_statistical_forecast_model_prediction_is_clipped_to_valid_aqi_range():
-    # A runaway model prediction shouldn't be able to produce an
-    # out-of-range AQI in the blend.
     model = _FakeModel(prediction=99999.0)
     forecasts = _statistical_forecast(
         current_aqi=100.0, hours_ahead=1, ward="W01", model=model
@@ -153,7 +136,6 @@ def test_statistical_forecast_survives_a_model_that_raises():
         def predict(self, features):
             raise RuntimeError("corrupt model")
 
-    # Should not raise -- falls back to the statistical estimate for that hour.
     forecasts = _statistical_forecast(
         current_aqi=100.0, hours_ahead=2, ward="W01", model=_BrokenModel()
     )
@@ -161,7 +143,6 @@ def test_statistical_forecast_survives_a_model_that_raises():
     assert all(f["aqi_forecast"] >= 10 for f in forecasts)
 
 
-# ─── _load_latest_model ─────────────────────────────────────────────────────
 
 
 def test_load_latest_model_returns_none_when_registry_empty(tmp_path, monkeypatch):
@@ -178,8 +159,6 @@ def test_load_latest_model_returns_none_on_corrupt_file(tmp_path, monkeypatch):
     bad_file = tmp_path / "xgb_forecast_20260101.joblib"
     bad_file.write_bytes(b"not a real joblib file")
 
-    # Should degrade gracefully (return None), not raise, so a corrupt
-    # registry entry can't take down forecasting for the whole city.
     assert _load_latest_model() is None
 
 

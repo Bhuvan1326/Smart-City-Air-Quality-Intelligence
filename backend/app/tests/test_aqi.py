@@ -202,9 +202,6 @@ async def test_live_aqi_scope_all_excludes_synthetic_readings(
     assert "REAL_001" in codes
     assert "SYNTH_001" not in codes
 
-    # But the same synthetic station IS still visible in its city-scoped
-    # view — this task only changes the nationwide/heatmap-facing scope
-    # (and, separately, the Pune-specific six-station view).
     city_resp = await client.get("/api/v1/aqi/live?city=Nashik", headers=auth_headers)
     city_codes = {item["station"]["station_code"] for item in city_resp.json()["data"]}
     assert "SYNTH_001" in city_codes

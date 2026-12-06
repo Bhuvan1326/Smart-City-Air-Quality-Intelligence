@@ -17,9 +17,6 @@ from app.core.logging import logger
 from app.core.security import hash_password
 from app.workers.tasks.aqi_ingestion import calculate_overall_aqi
 
-# Demo accounts: identities only. Passwords are NEVER stored here — they come
-# from settings.DEMO_USER_PASSWORD (environment). Emails are not secrets.
-# (email, full_name, role_name, city, ward_id, language)
 DEMO_USER_SPECS = [
     ("admin@pune.gov.in", "Priya Sharma", "CITY_ADMINISTRATOR", "Pune", None, "en"),
     (
@@ -144,7 +141,7 @@ async def seed_all():
                 "forecast:*",
             ):
                 await cache_delete_pattern(pattern)
-        except Exception as exc:  # pragma: no cover - best-effort cleanup
+        except Exception as exc:
             logger.warning("seed.cache_clear_failed", error=str(exc))
 
         logger.info("seed.complete")
@@ -183,26 +180,11 @@ async def _seed_stations(session):
         ("PUNE_006", "Wakad CAAQMS", "W06", 18.5989, 73.7601),
         ("PUNE_007", "Kothrud CAAQMS", "W07", 18.4968, 73.8126),
         ("PUNE_008", "Yerawada CAAQMS", "W08", 18.5559, 73.9007),
-        # Mumbai
         ("MUM_001", "Andheri CAAQMS", "K/W", 19.1136, 72.8697),
         ("MUM_002", "Bandra CAAQMS", "H/W", 19.0596, 72.8295),
         ("MUM_003", "Worli CAAQMS", "G/S", 19.0177, 72.8139),
     ]
 
-    # Idempotency guard: `docker compose down` (without `-v`) leaves the
-    # `pgdata` named volume — and everything in it, including these ward
-    # fixture rows — intact across restarts. The top-level `seed_all()`
-    # gate only checks the `users` table, so any prior run/test that left
-    # `monitoring_stations` populated without also leaving `users`
-    # populated (e.g. a users-only cleanup between runs) previously made
-    # this INSERT collide on `ix_stations_code` (observed as
-    # `duplicate key value violates unique constraint "ix_stations_code"`,
-    # `Key (station_code)=(PUNE_001) already exists`), which aborted the
-    # whole seed transaction — silently rolling back the just-inserted
-    # admin/officer/inspector/citizen users too and breaking login.
-    # Skipping codes that already exist keeps seeding safe to re-run
-    # without deleting/overwriting any legitimate existing row and without
-    # touching the uniqueness constraint itself.
     existing_result = await session.execute(
         select(MonitoringStation.station_code).where(
             MonitoringStation.station_code.in_([code for code, *_ in stations_data])
@@ -362,11 +344,6 @@ async def _seed_aqi_readings(session) -> list:
     )
     stations = result.fetchall()
 
-    # Curated baselines for Pune's fixture wards (kept as-is so existing
-    # demo data/expectations don't shift). Any other city/ward — e.g.
-    # Mumbai's — gets a deterministic, station-specific baseline instead
-    # of silently defaulting to 70 for everyone (BUG 006: the seed data
-    # must actually vary per real station, not just Pune's).
     WARD_BASELINES = {
         "W01": 68,
         "W02": 72,
@@ -381,15 +358,11 @@ async def _seed_aqi_readings(session) -> list:
     def _baseline_for(station) -> float:
         if station.ward_id in WARD_BASELINES:
             return WARD_BASELINES[station.ward_id]
-        # Deterministic (stable across re-seeds) pseudo-baseline in a
-        # realistic AQI range, derived from the station's own code so
-        # different stations in the same city still vary.
         digest = int(hashlib.sha256(station.station_code.encode()).hexdigest(), 16)
-        return 55 + (digest % 55)  # 55–109
+        return 55 + (digest % 55)
 
     readings = []
     now = datetime.now(UTC)
-    # 7 days of hourly readings
     for hours_back in range(168, 0, -1):
         ts = now - timedelta(hours=hours_back)
         hour = ts.hour
@@ -418,8 +391,6 @@ async def _seed_aqi_readings(session) -> list:
                     so2=so2,
                     co=co,
                     o3=o3,
-                    # BUG 017: overall AQI is the max sub-index across all
-                    # measured pollutants, not PM2.5 alone.
                     aqi=calculate_overall_aqi(
                         pm25=pm25, pm10=pm10, no2=no2, so2=so2, co=co, o3=o3
                     ),
@@ -434,7 +405,6 @@ async def _seed_aqi_readings(session) -> list:
                 )
             )
 
-    # Add current readings
     for s in stations:
         baseline = _baseline_for(s)
         hour = now.hour
@@ -471,7 +441,6 @@ async def _seed_aqi_readings(session) -> list:
             )
         )
 
-    # Bulk insert in chunks
     chunk_size = 200
     for i in range(0, len(readings), chunk_size):
         session.add_all(readings[i : i + chunk_size])
@@ -581,13 +550,6 @@ async def _seed_attributions(session):
 
     from app.models.analytics import PollutionAttribution
 
-    # BUG 006 fix (continued): attribution seeding previously only covered
-    # Pune's 8 fixture wards via a static coordinate/baseline table, so
-    # Mumbai (or any other seeded city) never got attribution data at all.
-    # Derive the city/ward list and ward centroids from the stations that
-    # were actually seeded, and the AQI baseline for each ward from the
-    # AQI readings that were actually just seeded for it — so this stays
-    # correct for whichever cities/wards really have data, automatically.
     ward_result = await session.execute(
         text(
             """
@@ -637,13 +599,6 @@ async def _seed_attributions(session):
     now = datetime.now(UTC)
     records = []
 
-    # BUG 006 fix: the previous range(48, 0, -6) stopped at hours_back=6,
-    # so the freshest seeded attribution record was always ~6h old. The
-    # live endpoint (`/attribution/live`) only returns records from the
-    # last hour, so Pollution Sources appeared empty right after a fresh
-    # seed. Including hours_back=0 seeds one snapshot at "now" so the live
-    # endpoint has real (not fabricated) current data immediately after
-    # seeding, for every city that actually has stations/readings.
     for hours_back in range(42, -1, -6):
         ts = now - timedelta(hours=hours_back)
         hour = ts.hour
@@ -652,9 +607,6 @@ async def _seed_attributions(session):
         is_weekend = dow >= 5
 
         for city, ward, lat, lon, ward_aqi in ward_rows:
-            # Deterministic "is this an industrial-leaning ward" heuristic
-            # so the mix still varies sensibly by ward without depending
-            # on a Pune-only hard-coded ward-id list.
             is_ind = (
                 int(hashlib.sha256(f"{city}:{ward}".encode()).hexdigest(), 16) % 4 == 0
             )
@@ -668,12 +620,6 @@ async def _seed_attributions(session):
             total = industrial + vehicular + construction + biomass + dust + domestic
             s = 1.0 / total
 
-            # Mirrors app.workers.tasks.attribution._attribute_sources: a
-            # continuous, multi-signal confidence estimate (AQI-level signal
-            # strength, industrial-ward stability, peak-hour traffic
-            # clarity, weekend unpredictability) rather than a value that
-            # only ever takes one of two constants regardless of ward or
-            # time.
             aqi_signal = min(1.0, max(0.0, (ward_aqi - 50) / 150))
             confidence = 0.58 + 0.22 * aqi_signal
             if is_ind:
@@ -738,7 +684,6 @@ async def _seed_anomalies(session, station_ids: list):
     now = datetime.now(UTC)
 
     events = [
-        # The demo Ward 7 spike
         AnomalyEvent(
             station_id=next(s.id for s in stations if s.ward_id == "W07"),
             ward_id="W07",
@@ -1073,7 +1018,6 @@ async def _seed_alert_thresholds(session):
     """
     from app.models.enforcement import AlertThreshold
 
-    # (alert_type, threshold_value, cooldown_minutes)
     defaults = [
         ("aqi", 200, 120),
         ("pm25", 90, 120),
@@ -1101,21 +1045,17 @@ async def _seed_alert_thresholds(session):
 async def _seed_ward_demographics(session):
     from app.models.demographics import WardDemographics
 
-    # Realistic PMC figures (proportioned from city-wide ~1,900 t/day total).
-    # Source: PMC Solid Waste Management Annual Report 2025-26.
     wards_data = [
-        # (ward_id, generation, collection_eff, recycling, composting, landfill)
-        ("W01", 210.0, 88.0, 22.0, 15.0, 58.0),  # Karve Road
-        ("W02", 280.0, 92.0, 28.0, 12.0, 55.0),  # Shivajinagar
-        ("W03", 260.0, 85.0, 18.0, 10.0, 65.0),  # Hadapsar
-        ("W04", 320.0, 87.0, 20.0, 8.0, 68.0),  # Pimpri (industrial)
-        ("W05", 195.0, 83.0, 15.0, 18.0, 62.0),  # Katraj
-        ("W06", 185.0, 90.0, 25.0, 16.0, 55.0),  # Wakad
-        ("W07", 240.0, 91.0, 24.0, 18.0, 52.0),  # Kothrud
-        ("W08", 220.0, 86.0, 19.0, 12.0, 62.0),  # Yerawada
+        ("W01", 210.0, 88.0, 22.0, 15.0, 58.0),
+        ("W02", 280.0, 92.0, 28.0, 12.0, 55.0),
+        ("W03", 260.0, 85.0, 18.0, 10.0, 65.0),
+        ("W04", 320.0, 87.0, 20.0, 8.0, 68.0),
+        ("W05", 195.0, 83.0, 15.0, 18.0, 62.0),
+        ("W06", 185.0, 90.0, 25.0, 16.0, 55.0),
+        ("W07", 240.0, 91.0, 24.0, 18.0, 52.0),
+        ("W08", 220.0, 86.0, 19.0, 12.0, 62.0),
     ]
 
-    # Skip wards that already have admin-entered data.
     existing = await session.execute(
         select(WardDemographics.ward_id).where(
             WardDemographics.city == "Pune",

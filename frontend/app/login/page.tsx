@@ -127,23 +127,17 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center p-4 overflow-hidden">
-      {/* Layer 1: real atmospheric skyline background image */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat"
         style={{ backgroundImage: "url(/images/air-quality-atmospheric-bg.jpg)" }}
       />
 
-      {/* Layer 2: subtle readability overlay -- keeps the image visible while
-          keeping the login card legible. Not a solid/opaque wash. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/30" />
 
-      {/* Layer 3: optional atmospheric particles, secondary to the image */}
       <AirParticlesBackground />
 
-      {/* Layer 4: login content */}
       <div className="relative z-10 w-full max-w-md">
-        {/* Branding */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-xl mb-4 overflow-hidden">
             <Image
@@ -159,7 +153,6 @@ export default function LoginPage() {
           <p className="text-slate-500 text-sm mt-1">Urban Air Quality Intelligence</p>
         </div>
 
-        {/* Card */}
         <div className="bg-white/90 backdrop-blur-sm border border-slate-200 rounded-xl p-5 sm:p-8 shadow-sm">
           <h2 className="text-lg font-semibold text-slate-900 mb-1">Sign in to your account</h2>
           <p className="text-sm text-slate-500 mb-6">Enter your credentials to access the dashboard</p>
@@ -305,7 +298,6 @@ export default function LoginPage() {
             </motion.button>
           </form>
 
-          {/* Demo accounts */}
           <div className="mt-6 pt-6 border-t border-slate-200">
             <p className="text-xs font-medium text-slate-500 mb-3 text-center">
               Demo accounts ({DEMO_USER_PASSWORD ? "credentials" : "email"} prefill)

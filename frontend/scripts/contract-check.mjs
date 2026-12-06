@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-/**
- * Field-level frontend <-> backend contract drift check.
- *
- *   node scripts/contract-check.mjs --openapi ../openapi.json [--json]
- *
- * Parses lib/api/services.ts with the TypeScript compiler API (not string
- * matching), pairs every `get/post/patch/put/del<T>(url, ...)` call with the
- * backend OpenAPI operation, and compares:
- *   - RESPONSE: fields the frontend reads that the backend does not send,
- *     nullability the frontend does not tolerate, and basic type kinds;
- *   - REQUEST (calls shaped `(data: Type) => verb<R>(url, data)`): fields the
- *     frontend sends that the backend schema does not know, and backend
- *     required fields the frontend type cannot supply.
- * Deterministic and offline. Exit code 1 on any non-excepted mismatch or stale
- * exception. Known exceptions live in contract-exceptions.json with a reason.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,7 +12,7 @@ const servicesPath = path.join(here, "..", "lib", "api", "services.ts");
 const exceptionsPath = process.argv.includes("--exceptions")
   ? process.argv[process.argv.indexOf("--exceptions") + 1]
   : process.argv.includes("--services")
-    ? "/nonexistent-exceptions.json" // fixtures never inherit the repo exception list
+    ? "/nonexistent-exceptions.json"
     : path.join(here, "..", "contract-exceptions.json");
 if (!openapiPath) {
   console.error("usage: contract-check.mjs --openapi <openapi.json> [--json] [--services <file>]");
@@ -38,8 +22,7 @@ const servicesFile = args.includes("--services") ? args[args.indexOf("--services
 const openapi = JSON.parse(fs.readFileSync(openapiPath, "utf8"));
 const source = ts.createSourceFile(servicesFile, fs.readFileSync(servicesFile, "utf8"), ts.ScriptTarget.Latest, true);
 
-// ---------------------------------------------------------------- frontend --
-const interfaces = new Map(); // name -> {members: Map, extends: []}
+const interfaces = new Map();
 function memberName(m) {
   return m.name && (ts.isIdentifier(m.name) || ts.isStringLiteral(m.name)) ? m.name.text : null;
 }
@@ -74,7 +57,6 @@ function allMembers(name, seen = new Set()) {
   return merged;
 }
 
-/** normalise a TS type node -> {kind, nullable, item?, members?, ref?} */
 function norm(node, generics = new Map(), depth = 0) {
   if (!node || depth > 8) return { kind: "any", nullable: false };
   if (ts.isParenthesizedTypeNode(node)) return norm(node.type, generics, depth + 1);
@@ -127,7 +109,6 @@ function membersOf(n) {
   return new Map();
 }
 
-// ----------------------------------------------------------------- backend --
 const schemas = openapi.components?.schemas ?? {};
 function resolve(s, seen = new Set()) {
   if (!s) return s;
@@ -163,20 +144,18 @@ function bnorm(s0) {
   }
 }
 const normPath = (p) => p.replace(/\{[^}]+\}/g, "{}").replace(/\/$/, "") || "/";
-const operations = new Map(); // "METHOD /path" -> operation
+const operations = new Map();
 for (const [p, item] of Object.entries(openapi.paths ?? {})) {
   if (!p.startsWith("/api/v1")) continue;
   for (const [m, op] of Object.entries(item)) operations.set(`${m.toUpperCase()} ${normPath(p.slice(7))}`, op);
 }
 
-// ------------------------------------------------------------------ compare --
-const findings = []; // {key, severity, message}
+const findings = [];
 function add(call, area, fieldPath, code, message, severity = "error") {
   findings.push({ key: `${call} ${area} ${fieldPath || "."} ${code}`, severity, message: `${call} [${area}] ${fieldPath || "(root)"}: ${message}` });
 }
 function compareResponse(call, f, b, fpath, depth, optional = false) {
   if (depth > 5 || f.kind === "any" || b.kind === "any") return;
-  // The envelope APIResponse.data is generically `T | None`; only nested fields are real contracts.
   if (fpath !== "" && b.nullable && !f.nullable && !optional) add(call, "response", fpath, "nullability", "backend may send null but the frontend type is not nullable");
   if (f.kind === "null") return;
   if (f.kind !== b.kind) {
@@ -205,7 +184,6 @@ function compareRequest(call, f, requestSchema) {
   for (const req of b.required ?? []) if (!fm.has(req)) add(call, "request", req, "required_missing", `backend requires '${req}' but the frontend request type has no such field`);
 }
 
-// calls ------------------------------------------------------------------
 const VERBS = { get: "GET", post: "POST", patch: "PATCH", put: "PUT", del: "DELETE" };
 let compared = 0, skipped = 0, fieldsCompared = 0;
 function urlFrom(arg) {
@@ -214,7 +192,7 @@ function urlFrom(arg) {
   let out = arg.head.text;
   for (const span of arg.templateSpans) {
     const prev = out;
-    if (prev.endsWith("/")) out += "{}" + span.literal.text; else { out = prev; break; }  // inline query/suffix: stop
+    if (prev.endsWith("/")) out += "{}" + span.literal.text; else { out = prev; break; }
   }
   return out.split("?")[0].replace(/\/$/, "");
 }
@@ -237,7 +215,6 @@ ts.forEachChild(source, function visit(node) {
           compareResponse(call, norm(tnode), bnorm(dataSchema), "", 0);
           compared++;
         } else skipped++;
-        // request: (data: T) => verb<R>(url, data)
         const bodyArg = node.arguments[1];
         const reqBody = op.requestBody?.content?.["application/json"]?.schema;
         if (bodyArg && ts.isIdentifier(bodyArg) && reqBody) {
@@ -252,7 +229,6 @@ ts.forEachChild(source, function visit(node) {
   ts.forEachChild(node, visit);
 });
 
-// ------------------------------------------------------------- exceptions ---
 const exceptions = fs.existsSync(exceptionsPath) ? JSON.parse(fs.readFileSync(exceptionsPath, "utf8")) : [];
 const excepted = new Set(exceptions.map((e) => e.key));
 const errors = findings.filter((f) => f.severity === "error" && !excepted.has(f.key));

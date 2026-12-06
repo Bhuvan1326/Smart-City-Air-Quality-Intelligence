@@ -7,7 +7,7 @@ class FuelSourceItem(BaseSchema):
     name: str
     value_mw: float
     percentage: float
-    category: str  # "fossil" | "nuclear" | "renewable"
+    category: str
 
 
 class FuelMixResponse(BaseSchema):

@@ -44,7 +44,6 @@ def _create_hypertable(table_name: str) -> None:
 
 
 def upgrade() -> None:
-    # users
     op.create_table(
         "users",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -70,7 +69,6 @@ def upgrade() -> None:
     )
     op.create_index("ix_users_email", "users", ["email"], unique=True)
 
-    # monitoring_stations
     op.create_table(
         "monitoring_stations",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -108,7 +106,6 @@ def upgrade() -> None:
         "CREATE INDEX ix_stations_geom ON monitoring_stations USING GIST (geometry)"
     )
 
-    # aqi_readings — will be a TimescaleDB hypertable
     op.create_table(
         "aqi_readings",
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
@@ -148,7 +145,6 @@ def upgrade() -> None:
     op.create_index("ix_aqi_station_time", "aqi_readings", ["station_id", "timestamp"])
     _create_hypertable("aqi_readings")
 
-    # emission_sources
     op.create_table(
         "emission_sources",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -187,7 +183,6 @@ def upgrade() -> None:
         "CREATE INDEX ix_emission_geom ON emission_sources USING GIST (geometry)"
     )
 
-    # enforcement_actions
     op.create_table(
         "enforcement_actions",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -231,7 +226,6 @@ def upgrade() -> None:
         sa.Column("is_deleted", sa.Boolean(), nullable=False, default=False),
     )
 
-    # forecast_grids
     op.create_table(
         "forecast_grids",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -269,7 +263,6 @@ def upgrade() -> None:
         "ix_forecast_city_time", "forecast_grids", ["city", "forecast_timestamp"]
     )
 
-    # citizen_alerts
     op.create_table(
         "citizen_alerts",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -298,7 +291,6 @@ def upgrade() -> None:
         sa.Column("is_deleted", sa.Boolean(), nullable=False, default=False),
     )
 
-    # intervention_outcomes
     op.create_table(
         "intervention_outcomes",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -328,7 +320,6 @@ def upgrade() -> None:
         sa.Column("is_deleted", sa.Boolean(), nullable=False, default=False),
     )
 
-    # anomaly_events
     op.create_table(
         "anomaly_events",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -363,7 +354,6 @@ def upgrade() -> None:
         sa.Column("is_deleted", sa.Boolean(), nullable=False, default=False),
     )
 
-    # officer_routes
     op.create_table(
         "officer_routes",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -396,7 +386,6 @@ def upgrade() -> None:
         sa.Column("is_deleted", sa.Boolean(), nullable=False, default=False),
     )
 
-    # policy_snapshots
     op.create_table(
         "policy_snapshots",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -420,7 +409,6 @@ def upgrade() -> None:
         sa.Column("is_deleted", sa.Boolean(), nullable=False, default=False),
     )
 
-    # pollution_attributions
     op.create_table(
         "pollution_attributions",
         sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
@@ -453,7 +441,6 @@ def upgrade() -> None:
     )
     _create_hypertable("pollution_attributions")
 
-    # audit_logs
     op.create_table(
         "audit_logs",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),

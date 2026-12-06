@@ -103,7 +103,6 @@ export default function AgentsPage() {
         </button>
       </div>
 
-      {/* Agent health status */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {statusLoading ? (
           Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-28 rounded-xl bg-muted animate-pulse" />)
@@ -132,7 +131,6 @@ export default function AgentsPage() {
         )}
       </div>
 
-      {/* Pipeline run result */}
       {pipelineResult && (
         <div className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center justify-between mb-4">
@@ -143,7 +141,6 @@ export default function AgentsPage() {
             </div>
           </div>
 
-          {/* Agent execution chain */}
           <div className="flex items-center gap-1 mb-5 overflow-x-auto pb-2">
             {pipelineResult.agents_executed.map((agent, i) => (
               <div key={agent} className="flex items-center flex-shrink-0">
@@ -160,7 +157,6 @@ export default function AgentsPage() {
             ))}
           </div>
 
-          {/* Errors */}
           {pipelineResult.errors.length > 0 && (
             <div className="mb-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3">
               <p className="text-xs font-medium text-red-700 dark:text-red-400 mb-1">Errors encountered</p>
@@ -170,7 +166,6 @@ export default function AgentsPage() {
             </div>
           )}
 
-          {/* Reasoning traces */}
           <div className="space-y-3">
             {Object.entries(pipelineResult.reasoning_traces).map(([agent, trace]) => (
               <details key={agent} className="rounded-lg border border-border p-3">
@@ -194,7 +189,6 @@ export default function AgentsPage() {
         </div>
       )}
 
-      {/* Model registry */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="font-semibold mb-3 flex items-center gap-2">
@@ -224,7 +218,6 @@ export default function AgentsPage() {
           )}
         </div>
 
-        {/* Carbon estimate */}
         <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="font-semibold mb-3 flex items-center gap-2">
             <Leaf className="w-4 h-4 text-green-500" />

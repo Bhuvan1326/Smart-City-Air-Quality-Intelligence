@@ -64,12 +64,10 @@ async def test_citizen_list_never_includes_other_citizens_reports(client, actors
     a_id = await _report(client, actors["citizen_a"])
     b_id = await _report(client, actors["citizen_b"], "garbage")
 
-    # No only_mine parameter at all — the previously exploitable case.
     r = await client.get("/api/v1/civic/issues?city=Pune", headers=actors["citizen_a"])
     ids = {i["id"] for i in r.json()["data"]}
     assert ids == {a_id}
 
-    # Explicitly asking for only_mine=false must not widen the result.
     r = await client.get(
         "/api/v1/civic/issues?city=Pune&only_mine=false", headers=actors["citizen_b"]
     )
@@ -100,7 +98,6 @@ async def test_citizen_cannot_read_or_act_on_another_citizens_report(client, act
             headers=other,
         )
     ).status_code == 403
-    # Owner can still read it.
     assert (
         await client.get(f"/api/v1/civic/issues/{a_id}", headers=actors["citizen_a"])
     ).status_code == 200
@@ -119,7 +116,7 @@ async def test_citizen_cannot_change_status_or_resolve(client, actors):
         json={"after_photo_data_url": "x", "resolution_notes": "x"},
         headers=h,
     )
-    assert r.status_code == 403  # role gate runs before body validation
+    assert r.status_code == 403
 
 
 @pytest.mark.asyncio
@@ -133,14 +130,13 @@ async def test_officer_can_still_triage(client, actors):
     assert r.status_code == 200
 
 
-# Analyst-only routers (admin + pollution officer): inspector/citizen -> 403.
 ANALYST_GET = ["/api/v1/reports", "/api/v1/analytics", "/api/v1/agents/status"]
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("path", ANALYST_GET)
 async def test_analyst_routes_role_matrix(client, actors, path):
-    assert (await client.get(path)).status_code in (401, 403)  # unauthenticated
+    assert (await client.get(path)).status_code in (401, 403)
     for denied in ("citizen_a", "inspector"):
         r = await client.get(path, headers=actors[denied])
         assert r.status_code == 403, (path, denied, r.status_code)

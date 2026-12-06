@@ -60,8 +60,6 @@ async def get_live_attribution(
         for station, reading in pairs:
             if station.ward_id is None or reading.aqi is None:
                 continue
-            # Keep the latest station value per ward; authoritative Pune
-            # stations currently map one-to-one to the active wards.
             by_ward[station.ward_id] = (
                 float(reading.aqi),
                 float(station.latitude),
@@ -168,7 +166,6 @@ async def create_alert(
             status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
         )
 
-    # Generate message via AI agent (called from service layer in full implementation)
     message_title = f"Air Quality Alert - Ward {data.ward_id}"
     message_text = (
         f"AQI level is {data.risk_level.value.replace('_', ' ').title()} in your area."
@@ -195,13 +192,6 @@ async def create_alert(
     )
 
 
-# ---------------------------------------------------------------------------
-# Alert Thresholds
-#
-# Reads are available to any authenticated user (thresholds inform citizens
-# what "unhealthy" means for their city). Writes are restricted to City
-# Administrators via RequireAdmin.
-# ---------------------------------------------------------------------------
 
 
 @thresholds_router.get("", response_model=APIResponse[list[AlertThresholdResponse]])
@@ -380,7 +370,7 @@ async def get_mitigation_recommendations(
         no2=reading.no2,
         co=reading.co,
         o3=reading.o3,
-        so2=None,  # not currently on the AQIReading model
+        so2=None,
         vehicular_pct=attribution.vehicular_pct if attribution else None,
         industrial_pct=attribution.industrial_pct if attribution else None,
         construction_pct=attribution.construction_pct if attribution else None,

@@ -28,11 +28,6 @@ _PARAM_MAP = {
     "o3": "o3",
 }
 
-# OpenAQ /latest is the source of truth for the most recent observation
-# available for a configured location. Do not discard an observation merely
-# because the provider has not published a newer value yet. The API layer
-# classifies the observation as live/recent/stale from its timestamp, while
-# ingestion preserves the real provider value and timestamp.
 
 OPENAQ_REQUEST_TIMEOUT_SECONDS = 20
 OPENAQ_RATE_LIMIT_MINUTE_KEY = "openaq:rate:minute"
@@ -231,10 +226,6 @@ class LiveReading:
     openaq_location_id: int
     openaq_location_name: str
     distance_meters: float
-    # True when OpenAQ's newest available observation is older than the
-    # project's live threshold. The observation is still real provider data
-    # and is intentionally preserved so the UI can show its value while
-    # clearly marking it stale.
     is_stale: bool = False
     age_seconds: float = 0.0
 
@@ -373,14 +364,8 @@ async def fetch_nearest_reading(
         return None
 
 
-# India's approximate bounding box (minLon, minLat, maxLon, maxLat). Used
-# only as a defensive sanity filter on `iso=IN` results below (OpenAQ
-# occasionally has mis-geocoded locations) — never used to invent
-# coordinates, only to discard obviously-wrong ones.
 INDIA_BBOX = (68.0, 6.5, 97.5, 37.5)
 
-# Parameters that make a discovered location usable for the AQI heatmap —
-# it must measure at least one of these for us to compute an AQI sub-index.
 _RELEVANT_PARAMS = {"pm25", "pm10", "no2", "so2", "co", "o3"}
 
 
@@ -454,12 +439,10 @@ async def discover_india_locations(
                     discovered.append(location)
 
                 if len(results) < page_size:
-                    break  # last page
+                    break
 
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
         logger.warning("openaq.discover_locations_error", error=str(e))
-        # Whatever was already collected before the failure is still real
-        # provider data and safe to return partially.
 
     return discovered
 
@@ -530,9 +513,6 @@ async def fetch_country_locations(
                 lat = coords.get("latitude")
                 lon = coords.get("longitude")
                 if location_id is None or lat is None or lon is None:
-                    # can't place on a map — skip, don't fabricate, but
-                    # still count it so pagination isn't decided on the
-                    # post-filter count.
                     invalid_count += 1
                     continue
 
@@ -551,8 +531,6 @@ async def fetch_country_locations(
                         latitude=float(lat),
                         longitude=float(lon),
                         city=loc.get("locality"),
-                        # OpenAQ v3 does not reliably expose state/province
-                        # on /locations — never guessed from locality/name.
                         state=None,
                         country_code=country_field.get("code"),
                         sensor_parameters=sensor_params,
@@ -656,21 +634,6 @@ async def fetch_location_latest(
     if not entries:
         return None
 
-    # Map sensor id -> parameter name using the location's own sensor
-    # list. Per the OpenAQ v3 `Location` schema, sensors are NOT a
-    # top-level `location.sensors` field — they're nested under each
-    # instrument: `location.instruments[].sensors[]` (see
-    # /v3/locations/{id} in the OpenAQ API docs). Reading `location["sensors"]`
-    # directly always returned an empty list against the real API, which
-    # forced every single entry below into the slower per-sensor
-    # `_resolve_sensor_parameter` fallback (an extra `/v3/sensors/{id}`
-    # call per pollutant, per station, every run) — burning through the
-    # OpenAQ rate-limit budget shared by every scheduled ingestion job.
-    # When one of those fallback calls got rate-limited/failed, that
-    # pollutant's (sometimes the freshest one's) entry was silently
-    # dropped, so `newest_ts` below could reflect an older surviving
-    # entry instead of the true latest one — misclassifying a genuinely
-    # current OpenAQ observation as stale.
     sensor_param: dict[int, str] = {}
     sensor_units: dict[int, str] = {}
     for instrument in location.get("instruments", []) or []:
@@ -683,19 +646,12 @@ async def fetch_location_latest(
                 if parameter.get("units"):
                     sensor_units[sensor_id] = parameter["units"]
 
-    # The location's own embedded sensor list is sometimes incomplete
-    # relative to what /latest actually reports for it — resolve any
-    # gap directly per-sensor rather than silently dropping that
-    # pollutant's reading.
     unresolved_ids = {
         entry.get("sensorsId")
         for entry in entries
         if entry.get("sensorsId") is not None
         and (
             entry.get("sensorsId") not in sensor_param
-            # Only gases need an extra per-sensor lookup for missing units
-            # (ppm/ppb/ug/m3 ambiguity is the hazard); PM is always ug/m3, so
-            # spending rate-limit budget on it would be wasteful.
             or (
                 sensor_param.get(entry.get("sensorsId")) in GASES
                 and entry.get("sensorsId") not in sensor_units
@@ -734,7 +690,7 @@ async def fetch_location_latest(
         except (ValueError, AttributeError):
             ts = None
         if ts is not None and ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)  # field is documented as UTC
+            ts = ts.replace(tzinfo=timezone.utc)
 
         internal_name = _PARAM_MAP[param_name]
         try:
@@ -751,9 +707,6 @@ async def fetch_location_latest(
             internal_name, numeric, sensor_units.get(sensor_id)
         )
         if normalised.value is None:
-            # Rejected readings must neither enter `values` nor advance
-            # `newest_ts` (an invalid pollutant must not make the location
-            # look fresher than its valid data).
             logger.warning(
                 "openaq.reading_rejected",
                 location_id=location_id,
@@ -776,16 +729,8 @@ async def fetch_location_latest(
     if not values or newest_ts is None:
         return None
 
-    # Anchor "now" to the server's own HTTP Date header (see _server_now)
-    # rather than this machine's local clock. This avoids local clock drift
-    # changing the freshness classification. Importantly, freshness is a
-    # presentation/quality attribute here — it is NOT a reason to discard
-    # the provider's newest available observation.
     reference_now = _server_now(latest_resp)
     age_seconds = max(0.0, (reference_now - newest_ts).total_seconds())
-    # Keep the shared UI semantics aligned with app.services.data_freshness:
-    # observations older than two hours are stale, but remain real OpenAQ
-    # observations and are therefore returned to ingestion.
     is_stale = age_seconds > 2 * 60 * 60
     logger.info(
         "openaq.observation_accepted",

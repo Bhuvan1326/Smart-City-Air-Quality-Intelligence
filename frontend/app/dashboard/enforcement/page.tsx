@@ -103,7 +103,6 @@ export default function EnforcementPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Enforcement Intelligence</h1>
@@ -118,7 +117,6 @@ export default function EnforcementPage() {
         </button>
       </div>
 
-      {/* Create form */}
       {showCreate && (
         <div className="rounded-xl border border-border bg-card p-5 space-y-4">
           <h3 className="font-semibold text-sm">Create Enforcement Action</h3>
@@ -195,7 +193,6 @@ export default function EnforcementPage() {
         </div>
       )}
 
-      {/* Filters */}
       <div className="flex items-center gap-3">
         <Filter className="w-4 h-4 text-muted-foreground" />
         <div className="flex gap-2 flex-wrap">
@@ -218,7 +215,6 @@ export default function EnforcementPage() {
         )}
       </div>
 
-      {/* Actions list */}
       {isError && (
         <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/20 p-5 text-sm text-red-700 dark:text-red-400 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
@@ -243,7 +239,6 @@ export default function EnforcementPage() {
                 className="flex items-start gap-4 p-4 cursor-pointer"
                 onClick={() => setExpandedId(expandedId === action.id ? null : action.id)}
               >
-                {/* Priority indicator */}
                 <div
                   className="w-1 self-stretch rounded-full flex-shrink-0"
                   style={{
@@ -287,7 +282,6 @@ export default function EnforcementPage() {
                 />
               </div>
 
-              {/* Expanded detail */}
               {expandedId === action.id && (
                 <div className="border-t border-border p-4 space-y-4">
                   {action.description && (
@@ -313,7 +307,6 @@ export default function EnforcementPage() {
                     </div>
                   )}
 
-                  {/* Status controls */}
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs text-muted-foreground">Update status:</span>
                     {STATUSES.filter((s) => s !== action.status).map((s) => (
@@ -354,7 +347,6 @@ export default function EnforcementPage() {
         </div>
       )}
 
-      {/* Pagination */}
       {data && data.pages > 1 && (
         <div className="flex justify-center gap-2">
           <button

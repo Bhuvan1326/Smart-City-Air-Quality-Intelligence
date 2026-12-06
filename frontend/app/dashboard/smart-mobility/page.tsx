@@ -14,7 +14,6 @@ import {
   ArrowUpRight, Minus, Search, SlidersHorizontal, Check,
 } from "lucide-react";
 
-// ─── Constants ────────────────────────────────────────────────────────────────
 
 const CITY_CENTERS: Record<string, { lat: number; lon: number }> = {
   Pune:      { lat: 18.5204, lon: 73.8567 },
@@ -139,7 +138,6 @@ const CITY_PRESETS: Record<string, Array<{ name: string; oPlace: string; oLat: n
   ],
 };
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function aqiColor(aqi: number | null | undefined): string {
   if (aqi == null) return "#6b7280";
@@ -182,7 +180,6 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// ─── AnimatedNumber ───────────────────────────────────────────────────────────
 
 const AnimatedStat = memo(function AnimatedStat({ value, decimals = 0, suffix = "" }: { value: number; decimals?: number; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -203,7 +200,6 @@ const AnimatedStat = memo(function AnimatedStat({ value, decimals = 0, suffix = 
   return <span ref={ref} className="font-mono tabular-nums">{value.toFixed(decimals)}{suffix}</span>;
 });
 
-// ─── Route form type ──────────────────────────────────────────────────────────
 
 interface RouteForm {
   id: string;
@@ -250,7 +246,6 @@ function isRouteValid(r: RouteForm): boolean {
   return [r.oLat, r.oLon, r.dLat, r.dLon].every((v) => safeFloat(v) !== null);
 }
 
-// ─── Map Panel ────────────────────────────────────────────────────────────────
 
 const MapPanel = memo(function MapPanel({
   routes, selectedCity,
@@ -282,14 +277,12 @@ const MapPanel = memo(function MapPanel({
       map.on("error", (e) => setMapError(e.error?.message ?? "Map error"));
     }).catch(() => setMapError("Failed to load Mapbox GL."));
     return () => { map?.remove(); mapRef.current = null; setMapReady(false); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, selectedCity]);
 
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
     const map = mapRef.current;
     import("mapbox-gl").then((mgl) => {
-      // Remove old layers
       for (let i = 0; i < 5; i++) {
         const id = `rl-${i}`;
         if (map.getLayer(id)) map.removeLayer(id);
@@ -307,12 +300,10 @@ const MapPanel = memo(function MapPanel({
         const id = `rl-${i}`;
         map.addSource(id, { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } } });
         map.addLayer({ id, type: "line", source: id, paint: { "line-color": ROUTE_COLORS[i] ?? "#6b7280", "line-width": 3, "line-dasharray": [2, 1.5], "line-opacity": 0.9 } });
-        // Origin dot
         const oEl = document.createElement("div");
         oEl.className = `rm-${i}`;
         oEl.style.cssText = `width:11px;height:11px;border-radius:50%;background:${ROUTE_COLORS[i]};border:2.5px solid white;box-shadow:0 0 0 2px ${ROUTE_COLORS[i]}55;`;
         new mgl.default.Marker(oEl).setLngLat([oLon, oLat]).addTo(map);
-        // Dest diamond
         const dEl = document.createElement("div");
         dEl.className = `rm-${i}`;
         dEl.style.cssText = `width:10px;height:10px;background:${ROUTE_COLORS[i]};border:2px solid white;transform:rotate(45deg);box-shadow:0 0 0 2px ${ROUTE_COLORS[i]}55;`;
@@ -329,7 +320,6 @@ const MapPanel = memo(function MapPanel({
     <div className="relative w-full h-full min-h-[320px] rounded-xl overflow-hidden border border-border bg-card">
       <div ref={containerRef} className="absolute inset-0" />
 
-      {/* Legend */}
       <div className="absolute top-3 left-3 flex flex-col gap-1.5 rounded-lg bg-background/80 dark:bg-zinc-900/80 backdrop-blur border border-border px-3 py-2.5 shadow-lg max-w-[200px]">
         {routes.map((r, i) => (
           <div key={r.id} className="flex items-center gap-2">
@@ -339,7 +329,6 @@ const MapPanel = memo(function MapPanel({
         ))}
       </div>
 
-      {/* Origin / Dest legend */}
       <div className="absolute bottom-3 left-3 flex items-center gap-3 rounded-lg bg-background/80 dark:bg-zinc-900/80 backdrop-blur border border-border px-3 py-1.5 shadow-lg">
         <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
           <span className="inline-block w-2.5 h-2.5 rounded-full bg-foreground/60 border border-foreground/20" />
@@ -361,7 +350,6 @@ const MapPanel = memo(function MapPanel({
   );
 });
 
-// ─── Single Location Search Field ──────────────────────────────────────────────
 
 function PlaceField({
   label,
@@ -391,7 +379,6 @@ function PlaceField({
 
   const handleGeocode = async (text: string) => {
     if (!text.trim()) return;
-    // First check if it matches a preset landmark
     const match = landmarks.find((l) => l.name.toLowerCase() === text.trim().toLowerCase());
     if (match) {
       onLocationSelected(match.name, match.lat, match.lon);
@@ -457,7 +444,6 @@ function PlaceField({
 
       {error && <p className="text-[10px] text-destructive">{error}</p>}
 
-      {/* Landmark suggestions dropdown */}
       {showDropdown && (
         <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-44 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg text-xs space-y-0.5">
           <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -487,7 +473,6 @@ function PlaceField({
   );
 }
 
-// ─── Route Input Card ─────────────────────────────────────────────────────────
 
 function RouteInputCard({
   route, index, color, colorText, city, landmarks, canRemove, onUpdate, onRemove,
@@ -529,11 +514,9 @@ function RouteInputCard({
       transition={{ type: "spring", stiffness: 400, damping: 32 }}
       className="relative rounded-xl border border-border bg-card overflow-hidden"
     >
-      {/* Color bar */}
       <div className="absolute inset-y-0 left-0 w-[3px]" style={{ background: color }} />
 
       <div className="pl-4 pr-3 pt-3 pb-3 space-y-3">
-        {/* Name row */}
         <div className="flex items-center gap-2">
           <span className={`text-[10px] font-bold uppercase tracking-widest ${colorText}`}>
             {String.fromCharCode(65 + index)}
@@ -565,7 +548,6 @@ function RouteInputCard({
           )}
         </div>
 
-        {/* Place search inputs */}
         <div className="space-y-2.5">
           <PlaceField
             label="Origin Landmark / Place"
@@ -587,7 +569,6 @@ function RouteInputCard({
           />
         </div>
 
-        {/* Advanced Manual Coordinates Drawer (Optional) */}
         {showCoords && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
@@ -635,7 +616,6 @@ function RouteInputCard({
   );
 }
 
-// ─── Delta badge ──────────────────────────────────────────────────────────────
 
 function Delta({ value, unit = "" }: { value: number; unit?: string }) {
   if (value === 0) return <span className="text-[11px] text-muted-foreground flex items-center gap-0.5"><Minus className="w-2.5 h-2.5" />same</span>;
@@ -648,7 +628,6 @@ function Delta({ value, unit = "" }: { value: number; unit?: string }) {
   );
 }
 
-// ─── Comparison Table ─────────────────────────────────────────────────────────
 
 function ComparisonMatrix({ result }: { result: RouteComparison }) {
   const routes = result.routes;
@@ -670,7 +649,6 @@ function ComparisonMatrix({ result }: { result: RouteComparison }) {
 
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden">
-      {/* Header */}
       <div className="grid border-b border-border bg-muted/30" style={{ gridTemplateColumns: `160px repeat(${routes.length}, 1fr)` }}>
         <div className="px-4 py-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Metric</div>
         {routes.map((r, i) => (
@@ -684,7 +662,6 @@ function ComparisonMatrix({ result }: { result: RouteComparison }) {
         ))}
       </div>
 
-      {/* Rows */}
       {rows.map((row) => {
         const Icon = row.icon;
         const raws = routes.map((r) => row.getRaw(r));
@@ -724,7 +701,6 @@ function ComparisonMatrix({ result }: { result: RouteComparison }) {
   );
 }
 
-// ─── Score Card ───────────────────────────────────────────────────────────────
 
 function RouteScoreCard({ route, index, result, isExpanded, onToggle }: {
   route: RouteExposureResult; index: number; result: RouteComparison;
@@ -736,7 +712,6 @@ function RouteScoreCard({ route, index, result, isExpanded, onToggle }: {
   const isBalanced = route.name === result.balanced_route_name;
   const color      = ROUTE_COLORS[index] ?? "#6b7280";
 
-  // Compute a 0-100 health score inversely from AQI
   const healthScore = route.estimated_aqi_exposure != null
     ? Math.max(0, Math.round(100 - (route.estimated_aqi_exposure / 500) * 100))
     : null;
@@ -748,11 +723,9 @@ function RouteScoreCard({ route, index, result, isExpanded, onToggle }: {
         isRec ? "border-primary/40 bg-primary/[0.03]" : "border-border bg-card"
       }`}
     >
-      {/* Top accent bar */}
       <div className="h-0.5 w-full" style={{ background: color }} />
 
       <div className="p-4">
-        {/* Header row */}
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm" style={{ background: `${color}18`, color }}>
@@ -771,7 +744,6 @@ function RouteScoreCard({ route, index, result, isExpanded, onToggle }: {
           </div>
         </div>
 
-        {/* Metric grid */}
         <div className="grid grid-cols-4 gap-2 mb-4">
           {[
             { label: "AQI Exp.", value: route.estimated_aqi_exposure, format: (v: number) => String(v), color: aqiColor(route.estimated_aqi_exposure) },
@@ -788,7 +760,6 @@ function RouteScoreCard({ route, index, result, isExpanded, onToggle }: {
           ))}
         </div>
 
-        {/* Air quality bar */}
         <div className="space-y-1.5 mb-3">
           <div className="flex items-center justify-between text-[11px]">
             <span className="text-muted-foreground flex items-center gap-1"><Activity className="w-3 h-3" />Air quality</span>
@@ -805,7 +776,6 @@ function RouteScoreCard({ route, index, result, isExpanded, onToggle }: {
           </div>
         </div>
 
-        {/* Health score ring */}
         {healthScore !== null && (
           <div className="flex items-center gap-3 rounded-lg bg-muted/30 px-3 py-2">
             <div className="relative w-9 h-9 flex-shrink-0">
@@ -833,7 +803,6 @@ function RouteScoreCard({ route, index, result, isExpanded, onToggle }: {
           </div>
         )}
 
-        {/* Expand toggle */}
         <button onClick={onToggle} className="w-full mt-3 flex items-center justify-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors py-1">
           {isExpanded ? <><ChevronUp className="w-3 h-3" />Less detail</> : <><ChevronDown className="w-3 h-3" />More detail</>}
         </button>
@@ -880,14 +849,11 @@ function RouteScoreCard({ route, index, result, isExpanded, onToggle }: {
   );
 }
 
-// ─── Skeleton ─────────────────────────────────────────────────────────────────
 
 function Skeleton() {
   return (
     <div className="space-y-4 animate-pulse">
-      {/* Banner skeleton */}
       <div className="h-14 rounded-xl bg-muted" />
-      {/* Matrix skeleton */}
       <div className="rounded-xl border border-border overflow-hidden">
         {[0,1,2,3,4,5].map((i) => (
           <div key={i} className="flex border-b border-border last:border-0">
@@ -897,7 +863,6 @@ function Skeleton() {
           </div>
         ))}
       </div>
-      {/* Cards skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {[0,1].map((i) => <div key={i} className="h-52 rounded-xl bg-muted" />)}
       </div>
@@ -905,7 +870,6 @@ function Skeleton() {
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function SmartMobilityPage() {
   const { selectedCity } = useCityStore();
@@ -918,7 +882,6 @@ export default function SmartMobilityPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [routes, setRoutes] = useState<RouteForm[]>(() => presets.map(makeRoute));
 
-  // Reset on city change
   useEffect(() => {
     const p = CITY_PRESETS[selectedCity] ?? CITY_PRESETS.Pune;
     setRoutes(p.map(makeRoute));
@@ -965,7 +928,6 @@ export default function SmartMobilityPage() {
     },
     onSuccess: (data) => {
       setResult(data);
-      // Default first route expanded
       const initial: Record<string, boolean> = {};
       data.routes.forEach((r, i) => { initial[r.name] = i === 0; });
       setExpanded(initial);
@@ -974,7 +936,6 @@ export default function SmartMobilityPage() {
 
   const ModeIcon = TRANSPORT_MODES.find((m) => m.id === mode)!.icon;
 
-  // Summary stats for banner
   const bestRoute   = result?.routes.find((r) => r.name === result.recommended_route_name);
   const worstRoutes = result?.routes.filter((r) => r.name !== result.recommended_route_name) ?? [];
   const aqiSaving   = bestRoute && worstRoutes.length > 0
@@ -984,7 +945,6 @@ export default function SmartMobilityPage() {
   return (
     <div className="space-y-6">
 
-      {/* ── Page header ──────────────────────────────────────────────────────── */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
@@ -996,7 +956,6 @@ export default function SmartMobilityPage() {
           </p>
         </div>
 
-        {/* Transport mode */}
         <div className="flex items-center gap-1 p-1 rounded-xl border border-border bg-muted/40">
           {TRANSPORT_MODES.map((m) => {
             const Icon = m.icon;
@@ -1015,10 +974,8 @@ export default function SmartMobilityPage() {
         </div>
       </div>
 
-      {/* ── Main layout ──────────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-5 items-start">
 
-        {/* Left — Builder */}
         <div className="space-y-3">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground px-0.5">Route Builder</p>
 
@@ -1044,7 +1001,6 @@ export default function SmartMobilityPage() {
             </motion.button>
           )}
 
-          {/* Validation hint */}
           {!canCompare && (
             <p className="text-[11px] text-amber-500 flex items-center gap-1 px-0.5">
               <AlertTriangle className="w-3 h-3" />
@@ -1052,7 +1008,6 @@ export default function SmartMobilityPage() {
             </p>
           )}
 
-          {/* Compare button */}
           <motion.button
             onClick={() => mutation.mutate()} disabled={mutation.isPending || !canCompare}
             whileTap={{ scale: 0.98 }}
@@ -1069,13 +1024,11 @@ export default function SmartMobilityPage() {
           </p>
         </div>
 
-        {/* Right — Map */}
         <div className="lg:sticky lg:top-6 h-[380px] lg:h-[480px]">
           <MapPanel routes={routes} selectedCity={selectedCity} />
         </div>
       </div>
 
-      {/* ── Error ────────────────────────────────────────────────────────────── */}
       <AnimatePresence>
         {mutation.isError && (
           <motion.div
@@ -1091,15 +1044,12 @@ export default function SmartMobilityPage() {
         )}
       </AnimatePresence>
 
-      {/* ── Loading ───────────────────────────────────────────────────────────── */}
       {mutation.isPending && <Skeleton />}
 
-      {/* ── Results ──────────────────────────────────────────────────────────── */}
       <AnimatePresence>
         {result && !mutation.isPending && (
           <motion.div key="results" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
 
-            {/* Intelligence banner */}
             <motion.div
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", stiffness: 260, damping: 26 }}
@@ -1121,7 +1071,6 @@ export default function SmartMobilityPage() {
                 )}
               </div>
 
-              {/* Winner strip */}
               <div className="mt-4 pt-4 border-t border-primary/15 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
                   { label: "Cleanest air",   name: result.recommended_route_name, icon: Wind,     cls: "text-primary" },
@@ -1140,7 +1089,6 @@ export default function SmartMobilityPage() {
               </div>
             </motion.div>
 
-            {/* ── Comparison matrix ─────────────────────────────────────────── */}
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">Side-by-Side Comparison</p>
               <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
@@ -1148,7 +1096,6 @@ export default function SmartMobilityPage() {
               </motion.div>
             </div>
 
-            {/* ── AQI exposure bar chart ────────────────────────────────────── */}
             <div className="rounded-xl border border-border bg-card p-5">
               <div className="flex items-center gap-2 mb-5">
                 <Activity className="w-4 h-4 text-primary" />
@@ -1178,7 +1125,6 @@ export default function SmartMobilityPage() {
                           transition={{ type: "spring", stiffness: 100, damping: 18, delay: i * 0.07 }}
                         />
                       </div>
-                      {/* Tick marks */}
                       <div className="flex justify-between text-[9px] text-muted-foreground/60 px-0.5">
                         {["0","100","200","300","400+"].map((t) => <span key={t}>{t}</span>)}
                       </div>
@@ -1188,7 +1134,6 @@ export default function SmartMobilityPage() {
               </div>
             </div>
 
-            {/* ── Per-route score cards ─────────────────────────────────────── */}
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">Route Intelligence Cards</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1201,7 +1146,6 @@ export default function SmartMobilityPage() {
               </div>
             </div>
 
-            {/* ── Disclaimers ───────────────────────────────────────────────── */}
             <div className="rounded-xl border border-border bg-card/50 p-4 space-y-2">
               <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-3">Data notes</p>
               {[result.exposure_disclaimer, result.co2_disclaimer, result.traffic_disclaimer]

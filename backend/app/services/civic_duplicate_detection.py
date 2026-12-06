@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.civic_issue import CivicIssueCluster
 from app.utils.geo import haversine_km
 
-DUPLICATE_RADIUS_KM = 0.05  # 50 metres
+DUPLICATE_RADIUS_KM = 0.05
 DUPLICATE_TIME_WINDOW_HOURS = 6
 
 METHODOLOGY = (

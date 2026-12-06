@@ -98,7 +98,6 @@ async def test_status_transition_enforced(client: AsyncClient, auth_headers: dic
     )
     issue_id = create_resp.json()["data"]["id"]
 
-    # Invalid: SUBMITTED -> RESOLVED skips required steps.
     invalid_resp = await client.patch(
         f"/api/v1/civic/issues/{issue_id}/status",
         json={"to_status": "resolved"},
@@ -106,7 +105,6 @@ async def test_status_transition_enforced(client: AsyncClient, auth_headers: dic
     )
     assert invalid_resp.status_code == 400
 
-    # Valid: SUBMITTED -> ASSIGNED.
     valid_resp = await client.patch(
         f"/api/v1/civic/issues/{issue_id}/status",
         json={"to_status": "assigned", "note": "Routed to department."},

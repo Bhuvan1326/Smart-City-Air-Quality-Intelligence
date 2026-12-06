@@ -203,11 +203,8 @@ async def test_legacy_ward_fixtures_are_never_used(
     )
     data = resp.json()["data"]
     codes = {s["station_code"] for s in data["scores"]}
-    # Only the canonical PUNE_LIVE_* codes ever appear.
     assert codes == {s.station_code for s in pune_stations.REQUIRED_STATIONS}
-    # The ward fixture reading (AQI 222) must not surface anywhere.
     assert all(s["aqi"] != 222 for s in data["scores"])
-    # With no PUNE_LIVE_* station resolved, every entry is still unavailable.
     assert all(s["status"] == "unavailable" for s in data["scores"])
 
 

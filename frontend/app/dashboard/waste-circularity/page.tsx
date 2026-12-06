@@ -30,7 +30,6 @@ import {
   Factory,
 } from "lucide-react";
 
-// ─── Ward name mapping ───────────────────────────────────────────────────────
 
 const WARD_NAMES: Record<string, string> = {
   W01: "Karve Road",
@@ -47,7 +46,6 @@ function wardLabel(wardId: string): string {
   return WARD_NAMES[wardId] ?? wardId;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function scoreColor(score: number | null): string {
   if (score === null) return "text-muted-foreground";
@@ -89,7 +87,6 @@ function scoreLabel(score: number | null): string {
   return "Critical";
 }
 
-// ─── Score ring ───────────────────────────────────────────────────────────────
 
 function ScoreRing({ score }: { score: number | null }) {
   const r = 26;
@@ -120,7 +117,6 @@ function ScoreRing({ score }: { score: number | null }) {
   );
 }
 
-// ─── Metric bar ───────────────────────────────────────────────────────────────
 
 function MetricBar({
   icon,
@@ -159,7 +155,6 @@ function MetricBar({
   );
 }
 
-// ─── Admin inline form ────────────────────────────────────────────────────────
 
 function WasteDataEditor({
   wardId,
@@ -313,7 +308,6 @@ function WasteDataEditor({
   );
 }
 
-// ─── Ward card ────────────────────────────────────────────────────────────────
 
 function WardCard({
   ward,
@@ -346,7 +340,6 @@ function WardCard({
       }`}
     >
       <div className="p-5 space-y-4">
-        {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -372,7 +365,6 @@ function WardCard({
             </div>
           </div>
 
-          {/* Score ring */}
           <div className="flex flex-col items-center gap-1 flex-shrink-0">
             <ScoreRing score={ward.circularity_score} />
             <span
@@ -393,7 +385,6 @@ function WardCard({
           </div>
         </div>
 
-        {/* No data notice */}
         {!hasData && (
           <p className="text-xs text-muted-foreground flex items-start gap-1.5">
             <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
@@ -402,7 +393,6 @@ function WardCard({
           </p>
         )}
 
-        {/* Metric bars */}
         {hasData && (
           <div className="space-y-3">
             <MetricBar
@@ -427,7 +417,6 @@ function WardCard({
           </div>
         )}
 
-        {/* Breakdown chips */}
         {hasData && (
           <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs pt-2 border-t border-border">
             <div className="flex justify-between">
@@ -459,7 +448,6 @@ function WardCard({
           </div>
         )}
 
-        {/* Footer */}
         <div className="flex items-center justify-between pt-1 border-t border-border">
           <p className="text-[11px] text-muted-foreground">
             {ward.data_as_of ? `Data as of ${ward.data_as_of}` : "No data date on file"}
@@ -472,7 +460,6 @@ function WardCard({
           )}
         </div>
 
-        {/* Admin form */}
         {isAdmin && (
           <WasteDataEditor wardId={ward.ward_id} city={city} existingRecord={existingRecord} />
         )}
@@ -481,7 +468,6 @@ function WardCard({
   );
 }
 
-// ─── City summary banner ──────────────────────────────────────────────────────
 
 function CitySummary({
   wards,
@@ -544,7 +530,6 @@ function CitySummary({
   );
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function WasteCircularityPage() {
   const { selectedCity } = useCityStore();
@@ -569,7 +554,6 @@ export default function WasteCircularityPage() {
     return map;
   }, [demographics]);
 
-  // Sort wards: configured + scored first (desc by score), then no-data
   const sortedWards = useMemo(() => {
     if (!data) return [];
     return [...data.wards].sort((a, b) => {
@@ -584,7 +568,6 @@ export default function WasteCircularityPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Recycle className="w-6 h-6 text-primary" />
@@ -611,10 +594,8 @@ export default function WasteCircularityPage() {
 
       {data && (
         <>
-          {/* City-level summary */}
           {wardsWithData.length > 0 && <CitySummary wards={wardsWithData} />}
 
-          {/* Coverage strip */}
           {data.wards.length > 0 && (
             <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-muted/40 border border-border text-xs text-muted-foreground">
               <span className="font-medium text-foreground">{data.wards.length} areas</span>
@@ -633,7 +614,6 @@ export default function WasteCircularityPage() {
             </div>
           )}
 
-          {/* No data banner */}
           {wardsWithoutData.length > 0 && (
             <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-4 py-3 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
@@ -649,7 +629,6 @@ export default function WasteCircularityPage() {
             </div>
           )}
 
-          {/* No wards at all */}
           {data.wards.length === 0 && (
             <div className="rounded-xl border border-border bg-card p-10 text-center">
               <Recycle className="w-10 h-10 mx-auto mb-3 text-muted-foreground opacity-30" />
@@ -660,7 +639,6 @@ export default function WasteCircularityPage() {
             </div>
           )}
 
-          {/* Ward cards — sorted by score */}
           {sortedWards.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {sortedWards.map((ward, idx) => (
@@ -676,7 +654,6 @@ export default function WasteCircularityPage() {
             </div>
           )}
 
-          {/* Methodology */}
           <div className="rounded-xl border border-border bg-card p-5 space-y-2">
             <h2 className="text-sm font-semibold">Methodology &amp; Limitations</h2>
             <p className="text-xs text-muted-foreground leading-relaxed">{data.methodology}</p>

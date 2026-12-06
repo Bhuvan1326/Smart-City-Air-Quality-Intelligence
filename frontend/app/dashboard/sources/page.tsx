@@ -31,7 +31,6 @@ export default function SourcesPage() {
     refetchInterval: 600_000,
   });
 
-  // Aggregate across wards for city-level pie
   const cityTotals = SOURCE_CONFIG.reduce<Record<string, number>>((acc, { key }) => {
     acc[key] = 0;
     return acc;
@@ -55,19 +54,13 @@ export default function SourcesPage() {
     color,
   })).filter((d) => d.value > 0);
 
-  // Records returned but every percentage is 0/missing means the
-  // attribution values are not actually available — show the honest
-  // unavailable state instead of a misleading all-zero distribution.
   const hasAttributionValues =
     liveAttrib != null && liveAttrib.length > 0 && pieData.length > 0;
 
-  // Live-fallback records are model-derived estimates (marked by the
-  // endpoint), not computed attribution — label them as such.
   const isModelEstimate = (liveAttrib ?? []).some(
     (a) => a.model_version?.includes("fallback"),
   );
 
-  // Per-ward stacked bar data
   const wardBarData = (liveAttrib ?? []).map((a) => ({
     ward: WARD_NAMES[a.ward_id] ?? a.ward_id,
     Vehicular: +a.vehicular_pct.toFixed(1),
@@ -101,7 +94,6 @@ export default function SourcesPage() {
         </div>
       )}
 
-      {/* Source cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         {SOURCE_CONFIG.map(({ key, label, icon: Icon, color }) => (
           <div key={key} className="rounded-xl border border-border bg-card p-4 text-center">
@@ -117,7 +109,6 @@ export default function SourcesPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* City-level pie */}
         <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="font-semibold mb-4">City Source Mix</h3>
           {isLoading ? (
@@ -153,7 +144,6 @@ export default function SourcesPage() {
           )}
         </div>
 
-        {/* Ward breakdown stacked bar */}
         <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="font-semibold mb-4">Ward-level Breakdown</h3>
           {isLoading ? (
@@ -183,7 +173,6 @@ export default function SourcesPage() {
         </div>
       </div>
 
-      {/* Per-ward attribution table */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="p-5 border-b border-border">
           <h3 className="font-semibold">Ward Attribution Detail</h3>

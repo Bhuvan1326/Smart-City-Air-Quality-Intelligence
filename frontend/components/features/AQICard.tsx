@@ -7,13 +7,7 @@ import { TrendingUp, TrendingDown, Minus, Radio, Calculator } from "lucide-react
 interface AQICardProps {
   station: string;
   ward?: string;
-  /** Provider/operator label (e.g. "IITM", "MPCB") — shown instead of a
-   * ward for stations that belong to a real monitoring network rather
-   * than a civic ward fixture. */
   provider?: string;
-  /** Omit (or pass null) when there is no current reading at all — the
-   * card then renders the honest "AQI unavailable" state instead of a
-   * fabricated number. */
   aqi?: number | null;
   pm25?: number;
   pm10?: number;
@@ -22,9 +16,7 @@ interface AQICardProps {
   category?: string;
   healthMessage?: string | null;
   compact?: boolean;
-  /** "openaq" = real ground-station reading, "synthetic" = statistical fallback, "unavailable" = no current reading. Omit if unknown. */
   dataSource?: "openaq" | "synthetic" | "unavailable";
-  /** ISO timestamp of the underlying reading — powers the freshness indicator. */
   observedAt?: string | null;
 }
 
@@ -40,14 +32,6 @@ function DataSourceBadge({ dataSource }: { dataSource: "openaq" | "synthetic" | 
       </span>
     );
   }
-  // This badge communicates data PROVENANCE (a real ground-station
-  // measurement vs a statistical estimate) — never how recent the
-  // reading is. Recency/"Live" status is the DataFreshnessIndicator's
-  // job (rendered separately below, driven by observedAt). A station
-  // can be a genuine OpenAQ ground station reporting a reading from
-  // days ago; that combination must show "Ground station" + "Stale",
-  // never "Live" — labeling an old observation "Live" merely because
-  // it's the newest data OpenAQ has would be misleading.
   const isRealStation = dataSource === "openaq";
   const Icon = isRealStation ? Radio : Calculator;
   return (

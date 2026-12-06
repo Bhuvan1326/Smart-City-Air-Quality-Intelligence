@@ -72,9 +72,6 @@ async def _create_reading(
     return reading
 
 
-# ---------------------------------------------------------------------------
-# Pure unit tests — no database required.
-# ---------------------------------------------------------------------------
 
 
 def test_resolve_data_source_values():
@@ -300,7 +297,6 @@ async def test_get_india_aqi_observations_includes_stations_without_readings(
     assert by_id[id_with_reading].aqi == reading.aqi
     assert by_id[id_without_reading].aqi is None
     assert by_id[id_without_reading].freshness == "unavailable"
-    # The batched lookup must be used instead of one query per station.
     MockReadingRepo.return_value.get_latest_by_stations.assert_awaited_once_with(
         [id_with_reading, id_without_reading]
     )
@@ -334,11 +330,6 @@ async def test_heatmap_observations_never_coerce_missing_reading_to_zero_aqi(
     assert observations[0].freshness == "unavailable"
 
 
-# ---------------------------------------------------------------------------
-# Integration tests — require Postgres (auto-marked `integration`). BLOCKED
-# in a sandbox without a database; written to run against the project's
-# real docker-compose Postgres, following the same fixtures as test_aqi.py.
-# ---------------------------------------------------------------------------
 
 
 @pytest.mark.asyncio

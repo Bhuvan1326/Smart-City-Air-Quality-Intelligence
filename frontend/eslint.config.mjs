@@ -16,8 +16,8 @@ const eslintConfig = [
       "node_modules/**",
       ".next/**",
       "out/**",
-      "next-env.d.ts", // Next.js auto-generated, always uses triple-slash references by design
-      "public/service-worker.js", // plain-JS service worker, not part of the TS/React app graph
+      "next-env.d.ts",
+      "public/service-worker.js",
     ],
   },
 ];

@@ -3,12 +3,9 @@
 import { getAQICategory, type AQICategoryKey } from "@/lib/utils";
 
 export interface AQIStatusBadgeProps {
-  /** Either provide a raw AQI value... */
   aqi?: number | null;
-  /** ...or an already-known category key (e.g. from a server-computed label). */
   category?: AQICategoryKey;
   size?: "sm" | "md" | "lg";
-  /** Shows the AQI number inside the badge alongside the category label. */
   showValue?: boolean;
   disabled?: boolean;
   className?: string;
@@ -26,14 +23,6 @@ const DOT_SIZE_CLASSES: Record<NonNullable<AQIStatusBadgeProps["size"]>, string>
   lg: "w-2.5 h-2.5",
 };
 
-/**
- * The single reusable AQI category badge used throughout the app (Live AQI,
- * Overview, Heatmap popups, Analytics, Forecast, Alerts, Citizen pages,
- * Recommendations, tables, chart legends, notifications, etc). Styling
- * comes entirely from the `--color-aqi-*` design tokens in globals.css via
- * `getAQICategory`, so every instance stays visually consistent and
- * automatically adapts to dark mode.
- */
 export function AQIStatusBadge({
   aqi,
   category,
@@ -68,8 +57,6 @@ export function AQIStatusBadge({
   );
 }
 
-// Only used to resolve a representative color when a caller has a category
-// key but no numeric AQI value on hand (e.g. a purely label-driven list).
 function categoryMidpoint(category: AQICategoryKey): number {
   const midpoints: Record<AQICategoryKey, number> = {
     good: 25,

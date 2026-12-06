@@ -17,9 +17,6 @@ def test_no_readings_flags_urgent_with_low_confidence():
 
 def test_healthy_stable_sensor_gets_routine_priority():
     base = datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC)
-    # Realistic noisy-but-stable readings around AQI 80: enough natural
-    # variance to not look flatlined, centered on the same mean as the
-    # baseline so no drift is detected either.
     readings = [_reading(i, 80 + ((i * 7) % 13) - 6, base) for i in range(48)]
     baseline = [_reading(i, 80 + ((i * 5) % 13) - 6, base) for i in range(200, 260)]
 
@@ -46,7 +43,7 @@ def test_high_null_rate_increases_failure_probability():
 
 def test_flatlined_sensor_detected():
     base = datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC)
-    readings = [_reading(i, 100.0, base) for i in range(24)]  # zero variance
+    readings = [_reading(i, 100.0, base) for i in range(24)]
 
     predictor = SensorMaintenancePredictor()
     result = predictor.assess("station-4", readings)
@@ -68,14 +65,12 @@ def test_out_of_range_readings_drive_critical_priority():
 
 def test_drift_correlated_with_network_is_deprioritized():
     base = datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC)
-    # Station readings drift upward sharply over several days
     readings = []
     for day in range(6):
         for h in range(8):
             idx = day * 8 + h
             readings.append(_reading(idx, 100 + day * 15, base))
     baseline = [_reading(i, 100.0, base) for i in range(200, 260)]
-    # Network also shows the same upward trend => real pollution event
     network_means = [100 + day * 15 for day in range(6)]
 
     predictor = SensorMaintenancePredictor()

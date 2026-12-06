@@ -93,8 +93,6 @@ async def test_missing_both_city_and_station_raises_before_any_query():
     repo = AQIReadingRepository(session)
     with pytest.raises(ValueError):
         await repo.get_history(None, START, END)
-    # Confirms the function fails fast rather than silently running an
-    # unscoped, all-cities query — the exact original bug.
     assert session.last_statement is None
 
 

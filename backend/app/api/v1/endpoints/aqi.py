@@ -252,9 +252,6 @@ async def _get_pune_live_aqi(session: AsyncSession) -> list[LiveAQIResponse]:
     for spec in pune_stations.REQUIRED_STATIONS:
         station = stations_by_code.get(spec.station_code)
         if station is None:
-            # Never matched to a real OpenAQ location yet — no fabricated
-            # coordinates, no fabricated reading. The frontend shows
-            # "Real-time observation unavailable" for this card.
             results.append(
                 LiveAQIResponse(
                     station=None,
@@ -298,11 +295,6 @@ async def get_live_aqi(
             detail="city is required unless scope=all",
         )
 
-    # Pune's Live AQI is now backed exclusively by the canonical real,
-    # OpenAQ-matched stations (see requirement 2/7) — never the legacy
-    # ward CAAQMS fixtures, and never scope=all's more general station
-    # list. Cached for a much shorter TTL than the general case since
-    # ingestion refreshes this data every 60 seconds (requirement 23).
     if not is_all_scope and city and city.strip().lower() == "pune":
         cache_key = "live_aqi:pune_live_stations"
         cached = await cache_get(cache_key)
@@ -332,12 +324,6 @@ async def get_live_aqi(
         reading = await reading_repo.get_latest_by_station(station.id)
         if reading is None:
             continue
-        # The India-wide heatmap (scope=all) must show real observations
-        # only — statistical-fallback data must never be painted onto the
-        # nationwide map as if it were measured coverage. City-scoped
-        # dashboards keep seeing synthetic-fallback readings (clearly
-        # flagged via data_source below) since that's an existing,
-        # separate feature this task does not touch.
         if is_all_scope and reading.quality_flag == "synthetic":
             continue
         item = _build_live_aqi_response(station, reading)
@@ -511,7 +497,7 @@ async def recommend_locations(
         candidates,
         origin_lat=latitude,
         origin_lon=longitude,
-        limit=limit * 3,  # over-fetch before applying radius filter
+        limit=limit * 3,
     )
 
     within_radius = [r for r in ranked if r.distance_km <= radius_km][:limit]
@@ -629,9 +615,6 @@ async def traffic_pollution_analysis(
     start_time = datetime.now(timezone.utc) - timedelta(hours=hours)
     end_time = datetime.now(timezone.utc)
 
-    # Correctly scoped to city (and optionally ward) — the generic
-    # AQIReadingRepository.get_history city-wide branch does not filter by
-    # city at all (pre-existing bug), so this endpoint uses its own query.
     if ward_id:
         stmt = text(
             """

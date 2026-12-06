@@ -15,7 +15,6 @@ import asyncio
 from app.core.config import settings
 from app.core.logging import logger
 
-# Same ward bounding boxes used by the satellite fetch task.
 from app.workers.tasks.satellite import WARD_BBOXES
 
 
@@ -35,10 +34,6 @@ async def _detect_and_plan_async():
     planner = DronePlanner()
 
     async with AsyncSession() as session:
-        # Wards with high, confidently-attributed construction/industrial
-        # pollution in the last attribution run are the clearest drone
-        # inspection candidates (a physical fly-over corroborates or
-        # refutes what the satellite/statistical model inferred).
         result = await session.execute(
             text(
                 """

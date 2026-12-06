@@ -50,9 +50,6 @@ from app.agents.langgraph_agents import (
 )
 from app.core.logging import logger
 
-# Confidence below which the Attribution Agent's finding gets routed
-# through the Investigation Crew for independent corroboration before
-# Enforcement acts on it.
 INVESTIGATION_CONFIDENCE_THRESHOLD = 0.65
 
 
@@ -75,10 +72,6 @@ class GraphState(TypedDict):
     advisory_result: dict | None
     policy_result: dict | None
 
-    # Accumulator fields: parallel branches (forecast+attribution,
-    # enforcement+advisory) each return partial updates to these, and
-    # LangGraph merges them via the reducers below rather than one branch
-    # clobbering the other's write — the standard fan-out/fan-in pattern.
     confidence_scores: Annotated[dict, _merge_dicts]
     reasoning_traces: Annotated[dict, _merge_dicts]
     supporting_evidence: Annotated[list, operator.add]
@@ -116,17 +109,6 @@ class LangGraphOrchestrator:
         graph.add_edge(START, "ingestion")
         graph.add_edge("ingestion", "forecast")
         graph.add_edge("ingestion", "attribution")
-        # Both forecast and attribution feed into investigation (not
-        # directly into enforcement) so investigation is a proper
-        # single join point at equal graph depth from both branches —
-        # investigation only *uses* attribution's data, but including
-        # forecast as a second incoming edge here means enforcement and
-        # advisory each get exactly one incoming edge (from investigation),
-        # avoiding the double-execution that occurs when a node has
-        # incoming edges arriving at different superstep depths (forecast
-        # is 1 hop from ingestion; attribution->investigation is 2 hops —
-        # without this, enforcement would fire once per predecessor as
-        # each becomes ready in its own superstep, running the agent twice).
         graph.add_edge("forecast", "investigation")
         graph.add_edge("attribution", "investigation")
         graph.add_edge("investigation", "enforcement")
@@ -141,7 +123,7 @@ class LangGraphOrchestrator:
         agent = self.agents[agent_name]
 
         async def node(state: GraphState) -> dict:
-            output = await agent.run_with_retry(state)  # type: ignore[arg-type]
+            output = await agent.run_with_retry(state)
             update: dict = {
                 f"{agent_name}_result": {
                     "success": output.success,
@@ -211,10 +193,6 @@ class LangGraphOrchestrator:
                     "sources_consulted": result.sources_consulted,
                 },
             },
-            # Confidence propagation: the crew's corroboration adjusts the
-            # Attribution Agent's own confidence score in shared state,
-            # which flows into the final aggregated overall_confidence and
-            # is visible to Enforcement's own reasoning via attribution_result.
             "confidence_scores": {
                 "attribution": round(
                     max(

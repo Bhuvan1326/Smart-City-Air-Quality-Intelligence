@@ -60,7 +60,6 @@ def _flood_band(precipitation_mm: float) -> RiskBand:
 
 
 def _reservoir_band(reservoir_level_pct: float) -> RiskBand:
-    # Lower reservoir level -> higher drought/water-stress risk.
     if reservoir_level_pct < 20.0:
         return RiskBand.SEVERE
     if reservoir_level_pct < 40.0:
@@ -134,7 +133,7 @@ def assess_water_climate(
     water_stress: RiskBand | None = None
     if municipal_data_available:
         drought_risk = _reservoir_band(reservoir_level_pct)
-        water_stress = drought_risk  # same reservoir-derived band in this simple model
+        water_stress = drought_risk
         rationale.append(
             f"Reservoir level {reservoir_level_pct:.0f}% places drought risk "
             f"and water stress at '{drought_risk.value}'"

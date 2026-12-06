@@ -27,7 +27,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 CSRF_COOKIE_NAME = "csrf_token"
 CSRF_HEADER_NAME = "x-csrf-token"
-SESSION_COOKIE_NAME = "session"  # only relevant if/when cookie-based auth is enabled
+SESSION_COOKIE_NAME = "session"
 
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
 
@@ -38,11 +38,9 @@ def generate_csrf_token() -> str:
 
 class CSRFMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        # Bearer-token requests aren't ambient credentials — no CSRF exposure.
         if request.headers.get("authorization", "").startswith("Bearer "):
             return await call_next(request)
 
-        # No session cookie on the request → nothing ambient to forge either.
         if SESSION_COOKIE_NAME not in request.cookies:
             return await call_next(request)
 

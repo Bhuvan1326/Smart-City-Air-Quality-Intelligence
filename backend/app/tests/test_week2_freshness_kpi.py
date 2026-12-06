@@ -71,26 +71,26 @@ async def test_formula_exclusions_and_states(db_session):
         [
             _reading(live1, 10),
             _reading(live2, 100),
-            _reading(live2, 500),  # latest = 100 min -> recent (<=120)
-            _reading(stale, 300),  # 5 h -> stale
-            _reading(synth_only, 1, flag="synthetic"),  # synthetic never counts
-            _reading(future, -330),  # +5.5 h in the future (tz bug)
+            _reading(live2, 500),
+            _reading(stale, 300),
+            _reading(synth_only, 1, flag="synthetic"),
+            _reading(future, -330),
             _reading(other_city, 5),
             _reading(inactive, 5),
-            _reading(live1, 1, flag="invalid"),  # invalid ignored
+            _reading(live1, 1, flag="invalid"),
         ]
     )
     await db_session.commit()
 
     k = await compute_data_freshness_kpi(db_session, "Pune", now=NOW)
-    assert k.stations_total == 6  # S1..S6 (other city + inactive excluded)
-    assert k.stations_live == 1  # S1 (10 min)
-    assert k.stations_recent == 1  # S2 (100 min, still within 120)
-    assert k.stations_stale == 1  # S3
-    assert k.stations_unavailable == 3  # S4 synthetic-only, S5 never, S6 future ts
+    assert k.stations_total == 6
+    assert k.stations_live == 1
+    assert k.stations_recent == 1
+    assert k.stations_stale == 1
+    assert k.stations_unavailable == 3
     assert k.stations_synthetic_only == 1
-    assert k.fresh_pct == pytest.approx(33.3, abs=0.05)  # 2/6
-    assert k.median_age_minutes == pytest.approx(100.0)  # ages 10, 100, 300
+    assert k.fresh_pct == pytest.approx(33.3, abs=0.05)
+    assert k.median_age_minutes == pytest.approx(100.0)
     assert k.status == "ok" and k.threshold_minutes == 120
     assert any("Synthetic" in c for c in k.caveats)
 

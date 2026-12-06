@@ -24,7 +24,6 @@ def test_default_registry_path_is_not_hardcoded():
 
 
 def test_default_registry_path_resolves_to_project_ml_models_dir():
-    # backend/app/core/config.py -> parents[2] is backend/
     expected = Path(__file__).resolve().parents[2] / "ml_models"
     assert Path(_DEFAULT_MODEL_REGISTRY_PATH) == expected
 

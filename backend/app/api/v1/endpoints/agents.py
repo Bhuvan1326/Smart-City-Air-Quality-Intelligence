@@ -103,7 +103,6 @@ async def get_agent_status(
     """
     from sqlalchemy import text
 
-    # Check data freshness per agent
     if city.strip().lower() == "pune":
         live_pairs = await get_pune_live_station_readings(session)
         ages = [

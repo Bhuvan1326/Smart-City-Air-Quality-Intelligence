@@ -13,11 +13,11 @@ from enum import Enum
 
 
 class FreshnessStatus(str, Enum):
-    LIVE = "live"  # observed in the last 10 minutes
-    RECENT = "recent"  # observed in the last 2 hours
-    STALE = "stale"  # older than 2 hours
-    DEMO = "demo"  # synthetic/fallback data, not a real observation
-    UNAVAILABLE = "unavailable"  # no timestamp / no data at all
+    LIVE = "live"
+    RECENT = "recent"
+    STALE = "stale"
+    DEMO = "demo"
+    UNAVAILABLE = "unavailable"
 
     @property
     def is_reliable(self) -> bool:
@@ -26,9 +26,6 @@ class FreshnessStatus(str, Enum):
 
 _LIVE_THRESHOLD_MINUTES = 10
 _STALE_THRESHOLD_MINUTES = 120
-# Small positive skew between provider and server clocks is tolerated; a
-# timestamp further in the future is a parsing/timezone error, not a live
-# reading, and must not be labelled LIVE.
 _FUTURE_TOLERANCE_MINUTES = 5
 
 

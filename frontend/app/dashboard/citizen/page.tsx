@@ -37,9 +37,6 @@ export default function CitizenPage() {
     queryFn: () => aqiApi.live(selectedCity),
     refetchInterval: 120_000,
   });
-  // Lead with the worst current reading — that's the one a citizen most needs to see.
-  // Only entries with a real current reading are eligible (never surface an
-  // "unresolved"/no-data placeholder as if it were the worst reading).
   const worstReading = liveAqi
     ?.filter((item) => item.reading != null)
     .slice()
@@ -95,7 +92,6 @@ export default function CitizenPage() {
         )}
       </div>
 
-      {/* Current conditions — the most important thing a citizen needs, front and center */}
       {liveAqiLoading ? (
         <AQICardSkeleton />
       ) : liveAqiError ? (
@@ -201,13 +197,10 @@ export default function CitizenPage() {
         </div>
       )}
 
-      {/* Health-risk intelligence for the citizen's current city */}
       <HealthRiskPanel city={selectedCity} />
 
-      {/* Nearby air quality / location recommendations */}
       <LocationRecommendations city={selectedCity} />
 
-      {/* Language filter */}
       <div className="flex items-center gap-2">
         <Globe className="w-4 h-4 text-muted-foreground" />
         {["", ...LANGUAGES.map((l) => l.code)].map((code) => (
@@ -223,7 +216,6 @@ export default function CitizenPage() {
         ))}
       </div>
 
-      {/* Alerts */}
       {isError && (
         <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/20 p-5 text-sm text-red-700 dark:text-red-400 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />

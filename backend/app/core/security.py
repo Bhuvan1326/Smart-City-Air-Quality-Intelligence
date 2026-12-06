@@ -74,17 +74,9 @@ def decode_token(token: str) -> dict[str, Any]:
         raise ValueError(f"Invalid token: {e}") from e
 
 
-# ─── Refresh token rotation / revocation (Redis-backed) ──────────────────────
-#
-# Every refresh token's jti is tracked in Redis until it expires. On each
-# refresh, the presented jti is checked and immediately rotated (single-use);
-# a new token is minted in the same family. If a jti is presented that is no
-# longer the active one for its family — i.e. it was already rotated out, or
-# the family was revoked — this is treated as token reuse/theft and the
-# *entire family* is revoked, forcing re-authentication.
 
-_ACTIVE_PREFIX = "refresh:active"  # refresh:active:{family_id} -> current jti
-_REVOKED_PREFIX = "refresh:revoked_family"  # refresh:revoked_family:{family_id} -> "1"
+_ACTIVE_PREFIX = "refresh:active"
+_REVOKED_PREFIX = "refresh:revoked_family"
 
 
 async def register_refresh_token(family_id: str, jti: str, ttl_seconds: int) -> None:
@@ -124,8 +116,6 @@ async def validate_and_rotate(family_id: str, presented_jti: str) -> bool:
     active_jti = await redis.get(f"{_ACTIVE_PREFIX}:{family_id}")
 
     if active_jti is None:
-        # No active token on record (expired naturally, or Redis was
-        # flushed) — fail closed rather than silently trusting the token.
         return False
 
     if active_jti != presented_jti:

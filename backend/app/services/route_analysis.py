@@ -42,7 +42,7 @@ class RouteAnalysisResult:
     average_aqi: float | None
     peak_aqi: int | None
     peak_sample_index: int | None
-    overall_exposure: str  # low / moderate / high / very_high / unknown
+    overall_exposure: str
     high_pollution_segments: list[int] = field(default_factory=list)
     alternative_route_note: str = (
         "No routing/directions engine is integrated in this deployment, so "
@@ -143,9 +143,6 @@ def analyze_route(
         _exposure_band(average_aqi) if average_aqi is not None else "unknown"
     )
 
-    # A segment is "high pollution" if its AQI is materially worse than the
-    # route average (or simply unhealthy in absolute terms) — this flags
-    # localized hotspots rather than judging the whole route by one point.
     high_segments = [
         s.sequence
         for s in samples

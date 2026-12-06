@@ -40,11 +40,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Note: downgrading is only safe if no existing row's value exceeds
-    # 30 characters. In practice this means downgrading is unsafe once
-    # any issue has used the "nearest_ward_centroid_approximate" method —
-    # this is a deliberate, disclosed limitation rather than a silent
-    # truncation on downgrade.
     op.alter_column(
         "civic_issues",
         "ward_assignment_method",

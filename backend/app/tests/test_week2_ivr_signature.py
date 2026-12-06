@@ -11,7 +11,7 @@ from app.services.notifications.twilio_signature import (
 )
 
 BASE = "https://alerts.example.test"
-TOKEN = "test-only-twilio-token-0123456789"  # fixture value, not a secret
+TOKEN = "test-only-twilio-token-0123456789"
 
 
 @pytest.fixture(autouse=True)

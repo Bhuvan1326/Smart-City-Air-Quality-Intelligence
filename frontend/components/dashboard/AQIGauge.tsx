@@ -4,17 +4,6 @@ import { memo, useEffect } from "react";
 import { motion, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { cn, getAQIBand } from "@/lib/utils";
 
-/**
- * Band-proportional scale.
- *
- * A linear 0-500 arc wastes two thirds of its sweep on values Indian cities
- * almost never report, pinning the marker to the left third year-round. These
- * stops give each published band a share of the arc roughly proportional to how
- * often it is the answer, so a move from 90 to 130 is legible.
- *
- * The gradient below uses the identical stops, so the colour under the marker
- * always equals the band the figure belongs to.
- */
 const SCALE_STOPS = [
   { aqi: 0, at: 0 },
   { aqi: 50, at: 0.2 },
@@ -40,8 +29,6 @@ function aqiToFraction(aqi: number): number {
   return 1;
 }
 
-/* Hard stops rather than a blend: AQI bands are discrete thresholds, and a
-   smooth gradient would imply the boundaries are soft. */
 const GRADIENT_STOPS = [
   { at: 0, token: "aqi-good" },
   { at: 0.2, token: "aqi-good" },
@@ -72,25 +59,11 @@ function pointAt(fraction: number) {
 }
 
 interface AQIGaugeProps {
-  /** City average AQI. Pass null when there is no reading to show. */
   value: number | null;
-  /** Worst ward average, drawn as a secondary tick. Omit to hide. */
   peak?: number | null;
   className?: string;
 }
 
-/**
- * Semicircular AQI gauge.
- *
- * Both the arc fill and the marker are driven by a single spring writing to
- * SVG attributes through MotionValues, so the sweep costs no React renders and
- * animates only compositor-friendly properties. Memoized and isolated in its
- * own client component: a parent refetch cannot restart it.
- *
- * `value === null` renders the scale with no marker and an explicit
- * "unavailable" reading, because the API returns 0 for a total data outage and
- * a 0 would otherwise be drawn as a genuine "Good".
- */
 export const AQIGauge = memo(function AQIGauge({ value, peak, className }: AQIGaugeProps) {
   const reduceMotion = useReducedMotion();
   const hasValue = value != null;
@@ -140,7 +113,6 @@ export const AQIGauge = memo(function AQIGauge({ value, peak, className }: AQIGa
           </linearGradient>
         </defs>
 
-        {/* Full scale, held back so the reading reads as the figure on top of it. */}
         <path
           d={`M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`}
           fill="none"
@@ -161,9 +133,6 @@ export const AQIGauge = memo(function AQIGauge({ value, peak, className }: AQIGa
           />
         )}
 
-        {/* Worst ward, drawn behind the average marker so the two never collide
-            ambiguously. A hairline, not a second dot — it is a reference, not a
-            reading of equal weight. */}
         {hasValue && peak != null && peak > 0 && (
           <motion.circle
             cx={peakX}

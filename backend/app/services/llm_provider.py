@@ -21,9 +21,6 @@ from google.genai import types as genai_types
 
 from app.core.config import settings
 
-# The SDK default timeout can run to minutes, which is far too slow for an
-# interactive chat request. Fail fast and let the caller return a clear,
-# actionable error rather than hang the connection.
 DEFAULT_TIMEOUT_SECONDS = 25.0
 
 
@@ -53,7 +50,7 @@ class LLMEmptyResponseError(LLMProviderError):
 
 @dataclass
 class LLMMessage:
-    role: str  # "user" | "assistant" (mapped to Gemini's "model" internally)
+    role: str
     content: str
 
 
@@ -71,7 +68,7 @@ class GeminiProvider:
         self._client = genai.Client(
             api_key=self.api_key,
             http_options=genai_types.HttpOptions(
-                timeout=int(timeout_seconds * 1000)  # SDK expects milliseconds
+                timeout=int(timeout_seconds * 1000)
             ),
         )
 
@@ -120,8 +117,6 @@ class GeminiProvider:
         except genai_errors.APIError as e:
             raise LLMProviderError(str(e)) from e
         except OSError as e:
-            # Covers httpx connection failures (DNS, refused connection,
-            # etc.) that don't surface as a genai_errors.APIError.
             raise LLMConnectionError(str(e)) from e
 
         text = response.text if response is not None else None

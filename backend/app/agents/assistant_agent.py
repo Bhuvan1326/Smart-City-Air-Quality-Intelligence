@@ -65,7 +65,6 @@ Your audience is city administrators and pollution control officers — be preci
         context = {}
         q_lower = query.lower()
 
-        # Always include current city AQI snapshot
         aqi_result = await self.session.execute(
             text(
                 """
@@ -110,9 +109,6 @@ Your audience is city administrators and pollution control officers — be preci
             context["current_hotspots"] = [dict(row._mapping) for row in hotspot_result]
 
         if "traffic" in q_lower:
-            # This platform has no live traffic feed — traffic influence is a
-            # synthetic time-of-day multiplier baked into ingestion/forecast.
-            # Surface that explicitly so the model never claims it as observed.
             context["traffic_data_note"] = (
                 "No live traffic provider is configured in this deployment. "
                 "Traffic influence on AQI/forecasts is a synthetic time-of-day "
@@ -227,7 +223,7 @@ Your audience is city administrators and pollution control officers — be preci
         system = f"{self.SYSTEM_PROMPT}\n\nCity: {self.city}\nUser role: {user_role}\n\nCurrent data context:\n{context_str}"
 
         messages = []
-        for role, content in history[-6:]:  # last 6 turns
+        for role, content in history[-6:]:
             messages.append(LLMMessage(role=role, content=content))
         messages.append(LLMMessage(role="user", content=message))
 
@@ -253,11 +249,6 @@ Your audience is city administrators and pollution control officers — be preci
                 "The AI assistant provider rejected the configured credentials."
             ) from e
         except LLMEmptyResponseError as e:
-            # Don't assume the response always contains usable text — an
-            # empty response (no usable text part) previously crashed the
-            # backend with an IndexError/AttributeError on the old
-            # Anthropic-based implementation. Treat it as a provider
-            # failure instead so the endpoint can return a safe error.
             logger.error("assistant.empty_response", city=self.city, error=str(e))
             raise RuntimeError(
                 "The AI assistant returned an empty response. Please try again."
@@ -273,11 +264,9 @@ Your audience is city administrators and pollution control officers — be preci
                 "The AI assistant provider returned an error. Please try again."
             ) from e
 
-        # Determine confidence based on data availability
         data_points = sum(len(v) for v in context.values() if isinstance(v, list))
         confidence = min(0.95, 0.5 + (data_points * 0.02))
 
-        # Determine map data from context
         map_data = None
         if context.get("current_aqi"):
             map_data = {

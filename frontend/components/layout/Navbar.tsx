@@ -134,9 +134,6 @@ export function Navbar({ onMenuClick }: NavbarProps) {
     try {
       await authApi.logout();
     } catch {}
-    // BUG 014 defense-in-depth: clear the service worker's cached API
-    // responses so a different user signing in on this browser afterward
-    // can never be served this user's cached authenticated data.
     if (
       typeof navigator !== "undefined" &&
       navigator.serviceWorker?.controller
@@ -162,7 +159,6 @@ export function Navbar({ onMenuClick }: NavbarProps) {
         </button>
       )}
 
-      {/* City selector */}
       <div className="relative min-w-0" ref={menuRef}>
         <button
           type="button"
@@ -192,9 +188,7 @@ export function Navbar({ onMenuClick }: NavbarProps) {
         )}
       </div>
 
-      {/* Right side controls */}
       <div className="flex items-center gap-0.5 sm:gap-2 ml-auto shrink-0">
-        {/* WS status -- icon-only on phones, label rejoins at sm+ */}
         <div
           role="status"
           aria-label={isConnected ? "Live" : "Offline"}
@@ -211,7 +205,6 @@ export function Navbar({ onMenuClick }: NavbarProps) {
           </span>
         </div>
 
-        {/* Theme toggle */}
         <button
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           aria-label={
@@ -226,7 +219,6 @@ export function Navbar({ onMenuClick }: NavbarProps) {
           )}
         </button>
 
-        {/* Notifications */}
         <div className="relative shrink-0" ref={notificationsRef}>
           <button
             ref={notificationsButtonRef}
@@ -344,7 +336,6 @@ export function Navbar({ onMenuClick }: NavbarProps) {
           )}
         </div>
 
-        {/* User menu */}
         <div className="relative" ref={menuRef}>
           <button
             onClick={() => setUserMenuOpen(!userMenuOpen)}

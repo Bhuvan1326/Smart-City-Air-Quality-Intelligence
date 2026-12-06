@@ -62,7 +62,6 @@ function riskColor(risk: string | null) {
   return risk ? (RISK_COLOR[risk] ?? "#6b7280") : "#6b7280";
 }
 
-// ─── Mapbox safe helpers (same pattern as heatmap/page.tsx) ─────────────────
 type MapboxMap = import("mapbox-gl").Map;
 
 function safeMapOp<T>(
@@ -92,7 +91,6 @@ function safeAddLayer(map: MapboxMap | null | undefined, layer: object) {
   });
 }
 
-// ─── Ward GeoJSON helper ─────────────────────────────────────────────────────
 function wardToFeature(ward: WardHeatAssessment) {
   const [minLon, minLat, maxLon, maxLat] = ward.bbox;
   return {
@@ -118,7 +116,6 @@ function wardToFeature(ward: WardHeatAssessment) {
   };
 }
 
-// ─── Sub-components ──────────────────────────────────────────────────────────
 
 function SectionCard({
   title,
@@ -152,7 +149,6 @@ function RiskBadge({ risk }: { risk: string | null }) {
   );
 }
 
-// ─── Hourly Forecast Strip ───────────────────────────────────────────────────
 function HourlyStrip({ lat, lon }: { lat: number; lon: number }) {
   const { data, isLoading } = useQuery({
     queryKey: ["heat-hourly", lat, lon],
@@ -232,7 +228,6 @@ function HourlyStrip({ lat, lon }: { lat: number; lon: number }) {
   );
 }
 
-// ─── 7-Day Forecast ──────────────────────────────────────────────────────────
 function SevenDayForecast({ lat, lon }: { lat: number; lon: number }) {
   const { data, isLoading } = useQuery({
     queryKey: ["heat-forecast", lat, lon],
@@ -316,7 +311,6 @@ function SevenDayForecast({ lat, lon }: { lat: number; lon: number }) {
   );
 }
 
-// ─── 30-Day History ──────────────────────────────────────────────────────────
 function HistoryChart({ city }: { city: string }) {
   const { data, isLoading } = useQuery({
     queryKey: ["heat-history", city],
@@ -400,7 +394,6 @@ function HistoryChart({ city }: { city: string }) {
   );
 }
 
-// ─── Ward Heatmap (Pune only) ────────────────────────────────────────────────
 const WARD_SOURCE = "ward-heat-source";
 const WARD_FILL_LAYER = "ward-heat-fill";
 const WARD_LINE_LAYER = "ward-heat-line";
@@ -418,7 +411,6 @@ function WardHeatMap() {
     refetchInterval: 5 * 60_000,
   });
 
-  // Build GeoJSON from ward data
   const geojson = data?.wards
     ? {
         type: "FeatureCollection" as const,
@@ -484,7 +476,6 @@ function WardHeatMap() {
           },
         });
 
-        // Click popup
         map.on("click", WARD_FILL_LAYER, (e) => {
           if (!e.features?.length || !map) return;
           const props = e.features[0].properties as {
@@ -522,10 +513,8 @@ function WardHeatMap() {
       mapRef.current?.remove();
       mapRef.current = null;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapboxToken]);
 
-  // Update GeoJSON data when ward query refreshes
   useEffect(() => {
     if (!geojson || !mapRef.current) return;
     safeMapOp(mapRef.current, (m) => {
@@ -546,7 +535,6 @@ function WardHeatMap() {
   return (
     <div className="relative">
       <div ref={mapContainer} className="w-full h-72 rounded-lg overflow-hidden" />
-      {/* Legend */}
       <div className="absolute bottom-3 left-3 bg-black/70 rounded-lg p-2 flex flex-col gap-1">
         {Object.entries(RISK_COLOR).map(([level, color]) => (
           <span key={level} className="flex items-center gap-1.5 text-xs text-white capitalize">
@@ -562,7 +550,6 @@ function WardHeatMap() {
   );
 }
 
-// ─── Main Page ───────────────────────────────────────────────────────────────
 export default function UrbanHeatPage() {
   const { selectedCity } = useCityStore();
   const center = CITY_CENTERS[selectedCity] ?? CITY_CENTERS.Pune;
@@ -575,7 +562,6 @@ export default function UrbanHeatPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Thermometer className="w-5 h-5 text-primary" />
@@ -600,7 +586,6 @@ export default function UrbanHeatPage() {
 
       {data && (
         <>
-          {/* ── Current Snapshot ── */}
           <SectionCard
             title="Current Conditions"
             icon={<Thermometer className="w-4 h-4 text-orange-500" />}
@@ -624,7 +609,6 @@ export default function UrbanHeatPage() {
               <RiskBadge risk={data.heat_risk} />
             </div>
 
-            {/* Metrics grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div>
                 <p className="text-muted-foreground">Source</p>
@@ -693,7 +677,6 @@ export default function UrbanHeatPage() {
             <p className="text-xs text-muted-foreground">{data.methodology}</p>
           </SectionCard>
 
-          {/* ── Hourly Forecast Strip ── */}
           <SectionCard
             title="Today's Hourly Forecast"
             icon={<Clock className="w-4 h-4 text-blue-500" />}
@@ -701,7 +684,6 @@ export default function UrbanHeatPage() {
             <HourlyStrip lat={center.lat} lon={center.lon} />
           </SectionCard>
 
-          {/* ── 7-Day Outlook ── */}
           <SectionCard
             title="7-Day Heat Outlook"
             icon={<BarChart2 className="w-4 h-4 text-purple-500" />}
@@ -709,7 +691,6 @@ export default function UrbanHeatPage() {
             <SevenDayForecast lat={center.lat} lon={center.lon} />
           </SectionCard>
 
-          {/* ── Historical Trend ── */}
           <SectionCard
             title="30-Day Temperature History"
             icon={<History className="w-4 h-4 text-teal-500" />}
@@ -727,7 +708,6 @@ export default function UrbanHeatPage() {
             </div>
           </SectionCard>
 
-          {/* ── Ward Heat Map (Pune only) ── */}
           <SectionCard
             title="Ward-Level Heat Severity"
             icon={<Map className="w-4 h-4 text-green-500" />}

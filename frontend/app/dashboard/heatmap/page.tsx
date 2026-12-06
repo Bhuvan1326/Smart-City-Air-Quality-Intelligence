@@ -10,8 +10,8 @@ import "mapbox-gl/dist/mapbox-gl.css";
 
 
 const INDIA_BOUNDS: [[number, number], [number, number]] = [
-  [68.0, 6.5], // southwest
-  [97.5, 37.5], // northeast
+  [68.0, 6.5],
+  [97.5, 37.5],
 ];
 const INDIA_FALLBACK_CENTER: [number, number] = [78.9629, 22.5937];
 const INDIA_FALLBACK_ZOOM = 4.3;
@@ -29,18 +29,6 @@ const SOURCE_ID = "aqi-observations";
 const HEATMAP_LAYER_ID = "aqi-heatmap-layer";
 const POINT_LAYER_ID = "aqi-point-layer";
 
-// Safe wrappers around Mapbox's getLayer/removeLayer/getSource/
-// removeSource/addLayer/addSource. Every one of these can throw
-// "Cannot read properties of undefined (reading 'getOwnLayer')" (or
-// similar) if called while the map's internal style isn't loaded yet,
-// has been torn down, or the map instance itself has already been
-// `.remove()`'d — which can happen here because map creation goes
-// through an async `import("mapbox-gl")` that can still resolve after
-// the component has unmounted or a subsequent effect run has replaced
-// the map. `map.getStyle()` returns undefined (rather than throwing) in
-// exactly those cases, so it doubles as the guard; the try/catch is
-// defense-in-depth for any other state Mapbox doesn't expose a clean
-// check for.
 function safeMapOp<T>(map: mapboxgl.Map | null | undefined, op: (map: mapboxgl.Map) => T): T | undefined {
   if (!map || !map.getStyle()) return undefined;
   try {
@@ -66,14 +54,6 @@ function safeRemoveSource(map: mapboxgl.Map | null | undefined, id: string) {
     if (m.getSource(id)) m.removeSource(id);
   });
 }
-// safeGetLayer/safeRemoveLayer/safeRemoveSource complete the full
-// getLayer/removeLayer/getSource/removeSource/addLayer/addSource safety
-// toolkit even though this page's current layer set (added once, never
-// individually removed — the whole map is torn down via map.remove() on
-// unmount instead) only needs safeGetSource/safeAddSource/safeAddLayer/
-// safeSetLayoutProperty today. Kept available (and referenced below so
-// lint doesn't flag them as dead code) for any layer this page adds
-// later that does need to be removed/replaced individually.
 void safeGetLayer;
 void safeRemoveLayer;
 void safeRemoveSource;
@@ -99,11 +79,6 @@ interface LayerToggle {
   active: boolean;
 }
 
-// GET /aqi/live?scope=all (the endpoint this page uses) only ever returns
-// entries with a real station + real current reading — the "unresolved"
-// Pune placeholder shape only applies to the city-scoped
-// /aqi/live?city=Pune view (see the Live AQI page), never scope=all. This
-// narrowed type/guard documents and enforces that at the type level here.
 type ResolvedIndiaAQIObservation = IndiaAQIObservation & { aqi: number };
 
 function hasResolvedReading(item: IndiaAQIObservation): item is ResolvedIndiaAQIObservation {
@@ -194,15 +169,6 @@ export default function HeatmapPage() {
       return;
     }
 
-    // Guards the async `import("mapbox-gl")` below: if this effect's
-    // cleanup runs (component unmount, or React re-running the effect)
-    // before the import/map-creation resolves, `cancelled` tells that
-    // resolved callback to tear down the map it just built instead of
-    // wiring it up — otherwise a detached map instance could end up
-    // assigned to mapRef.current after cleanup already ran, and later
-    // getLayer/getSource calls against it (or against a container no
-    // longer in the DOM) throw "Cannot read properties of undefined
-    // (reading 'getOwnLayer')" style errors from Mapbox's internals.
     let cancelled = false;
     let map: mapboxgl.Map | undefined;
 
@@ -219,13 +185,9 @@ export default function HeatmapPage() {
       });
 
       if (cancelled) {
-        // Effect was cleaned up while the import was in flight — this
-        // map was never handed to the rest of the component, so remove
-        // it immediately rather than leaking a live Mapbox instance.
         try {
           map.remove();
         } catch {
-          // already torn down / style never finished loading — fine.
         }
         return;
       }
@@ -234,9 +196,6 @@ export default function HeatmapPage() {
 
       map.on("load", () => {
         if (cancelled || mapRef.current !== map) return;
-        // Frame the whole country rather than a Pune-centered zoomed-out
-        // view — fitBounds gives a proper India extent regardless of the
-        // container's aspect ratio.
         map!.fitBounds(INDIA_BOUNDS, { padding: 24, duration: 0 });
 
         safeAddSource(map, SOURCE_ID, {
@@ -244,21 +203,12 @@ export default function HeatmapPage() {
           data: { type: "FeatureCollection", features: [] },
         });
 
-        // Primary layer: a smooth, continuous heatmap. heatmap-color is
-        // keyed by heatmap-density (Mapbox's rendered accumulation of
-        // nearby weighted points), not per-point color, so nearby
-        // observations blend into soft overlapping "clouds" instead of
-        // discrete colored dots.
         safeAddLayer(map, {
           id: HEATMAP_LAYER_ID,
           type: "heatmap",
           source: SOURCE_ID,
           maxzoom: 12,
           paint: {
-            // AQI -> weight. Clamped/coalesced so null/NaN readings
-            // safely contribute zero weight instead of breaking the
-            // expression. Roughly: AQI 40 -> weak, 100 -> moderate,
-            // 180 -> strong, 300+ -> very strong.
             "heatmap-weight": [
               "interpolate",
               ["linear"],
@@ -290,9 +240,6 @@ export default function HeatmapPage() {
           },
         });
 
-        // Secondary layer: individual observation points, faded in as
-        // the heatmap fades out at higher zoom, so hotspots stay
-        // legible when zoomed into a city instead of being one blob.
         safeAddLayer(map, {
           id: POINT_LAYER_ID,
           type: "circle",
@@ -373,8 +320,6 @@ export default function HeatmapPage() {
         try {
           map.remove();
         } catch {
-          // Map may already be mid-teardown (e.g. style never finished
-          // loading before unmount) — nothing further to clean up.
         }
       }
       if (mapRef.current === map) mapRef.current = null;
@@ -384,8 +329,6 @@ export default function HeatmapPage() {
 
   const heatmapLayerActive = layers.find((l) => l.id === "aqi_heatmap")?.active ?? true;
 
-  // Push updated observations into the existing source instead of
-  // recreating the map/layers — cheap, native-rendered updates.
   useEffect(() => {
     if (!mapLoaded || !mapRef.current) return;
     const source = safeGetSource(mapRef.current, SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
@@ -401,9 +344,6 @@ export default function HeatmapPage() {
 
   const stationMarkersActive = layers.find((l) => l.id === "station_markers")?.active ?? false;
 
-  // Small, subtle station markers — an optional secondary layer, not the
-  // primary visualization. Deliberately tiny (unlike the old 44px
-  // numbered circles) so the heatmap stays dominant.
   useEffect(() => {
     if (!mapLoaded || !mapRef.current) return;
 
@@ -547,14 +487,9 @@ export default function HeatmapPage() {
     setLayers((prev) => prev.map((l) => (l.id === id ? { ...l, active: !l.active } : l)));
   };
 
-  // Real coverage numbers derived from the actual API response — never
-  // hardcoded, never invented for cities without data.
   const resolvedLiveAQI = liveAQI?.filter(hasResolvedReading);
   const stationCount = resolvedLiveAQI?.length ?? 0;
   const cityCount = resolvedLiveAQI ? new Set(resolvedLiveAQI.map((i) => i.city)).size : 0;
-  // "Updated" reflects the most recent observation actually in the
-  // response (not "now") — an honest freshness signal rather than a
-  // clock that always looks current.
   const lastUpdated = resolvedLiveAQI?.length
     ? (() => {
         const timestamps = resolvedLiveAQI
@@ -588,7 +523,6 @@ export default function HeatmapPage() {
         </div>
       </div>
 
-      {/* Data coverage — computed from the real API response, never hardcoded. */}
       <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-2">
         <Info className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
         <div>
@@ -612,7 +546,6 @@ export default function HeatmapPage() {
         </div>
       </div>
 
-      {/* Map container */}
       <div className="relative rounded-xl overflow-hidden border border-border" style={{ height: "calc(100dvh - 240px)", minHeight: 480 }}>
         <div ref={mapContainer} className="w-full h-full bg-slate-900" />
 
@@ -663,7 +596,6 @@ export default function HeatmapPage() {
           </div>
         )}
 
-        {/* Heatmap legend */}
         {!mapError && (
           <div className="absolute bottom-4 left-4 bg-card/90 backdrop-blur border border-border rounded-lg p-3 max-w-[240px] max-h-[70vh] overflow-y-auto">
             <p className="text-xs font-semibold mb-2">AQI</p>

@@ -9,12 +9,10 @@ export interface MetricSpec {
   key: string;
   icon: React.ElementType;
   label: string;
-  /** null renders an em dash — reserved for genuinely absent data, never zero. */
   value: number | null;
   decimals?: number;
   detail: string;
   href?: string;
-  /** Raises the figure's colour when the metric is non-zero and needs attention. */
   emphasis?: "neutral" | "warn" | "alert";
 }
 
@@ -24,15 +22,6 @@ const EMPHASIS_CLASS = {
   alert: "text-aqi-unhealthy",
 } as const;
 
-/**
- * Operational counters.
- *
- * Deliberately card-free: the row is grouped by hairline rules and negative
- * space, which keeps elevation meaningful for the panels that genuinely need it
- * elsewhere on the page. Exactly six metrics, so the lg breakpoint is a single
- * six-column row and `first:border-l-0` cleanly suppresses the leading rule.
- * Below lg the rules are dropped entirely rather than left floating mid-row.
- */
 export function MetricRail({
   metrics,
   className,

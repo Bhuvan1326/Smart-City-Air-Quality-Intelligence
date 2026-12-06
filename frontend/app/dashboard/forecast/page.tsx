@@ -78,10 +78,6 @@ export default function ForecastPage() {
     refetchInterval: 3_600_000,
   });
 
-  // If the city changes and the currently selected ward doesn't belong to
-  // it (e.g. Pune's "W07" while viewing Mumbai), fall back to the first
-  // ward this city actually has data for instead of silently querying a
-  // ward id that can't exist for that city.
   const cityWardIdsForReset = Array.from(
     new Set((cityForecast ?? []).map((f) => f.ward_id).filter((w): w is string => !!w))
   );
@@ -89,7 +85,6 @@ export default function ForecastPage() {
     if (cityWardIdsForReset.length > 0 && !cityWardIdsForReset.includes(selectedWard)) {
       setSelectedWard(cityWardIdsForReset[0]);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCity, cityForecast]);
 
   const { data: activeModel, isLoading: activeModelLoading } = useQuery({
@@ -99,10 +94,6 @@ export default function ForecastPage() {
   });
 
   const handleRefresh = async () => {
-    // live=true bypasses the backend's hourly ForecastGrid cache and
-    // recomputes the forecast right now from current AQI/wind observations.
-    // A plain refetch() would just re-hit the same 1-hour Redis cache and
-    // silently return identical data, which isn't a real refresh.
     setIsRefreshing(true);
     setRefreshError(null);
     try {
@@ -129,7 +120,6 @@ export default function ForecastPage() {
     wardForecast?.forecasts[0]?.model_version,
   );
 
-  // Build chart data from ward forecast
   const chartData = wardForecast?.forecasts.slice(0, horizon).map((f) => ({
     time: format(parseISO(f.forecast_timestamp), "dd MMM HH:mm"),
     aqi: f.aqi_forecast,
@@ -138,9 +128,6 @@ export default function ForecastPage() {
     confidence: Math.round(f.confidence_score * 100),
   })) ?? [];
 
-  // Ward summary grid — derive the ward list from this city's actual
-  // forecast data instead of the hard-coded Pune ward list, so other
-  // cities don't render empty rows mislabeled with Pune's ward ids.
   const cityWardIds = Array.from(
     new Set((cityForecast ?? []).map((f) => f.ward_id).filter((w): w is string => !!w))
   ).sort();
@@ -192,9 +179,7 @@ export default function ForecastPage() {
         </div>
       )}
 
-      {/* Ward selector + forecast chart */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Ward list */}
         <div className="space-y-2">
           <h3 className="text-sm font-semibold text-muted-foreground px-1">Select Ward</h3>
           {cityLoading ? (
@@ -230,7 +215,6 @@ export default function ForecastPage() {
           )}
         </div>
 
-        {/* Forecast chart */}
         <div className="lg:col-span-2 rounded-xl border border-border bg-card p-5">
           {wardForecast && (
             <div className="mb-4 flex items-start justify-between flex-wrap gap-2">
@@ -330,7 +314,6 @@ export default function ForecastPage() {
             </ResponsiveContainer>
           )}
 
-          {/* Feature importance */}
           {wardForecast?.forecasts[0]?.feature_importance && (
             <div className="mt-4 pt-4 border-t border-border">
               <p className="text-xs font-medium text-muted-foreground mb-2">Model feature importance</p>

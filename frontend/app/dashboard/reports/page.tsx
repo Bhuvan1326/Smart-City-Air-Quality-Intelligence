@@ -26,8 +26,6 @@ export default function ReportsPage() {
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const canView = isAnalystRole(role);
 
-  // Reports API is analyst-only (admin/officer); redirect others instead of
-  // showing a 403 error state for a page they were never meant to open.
   useEffect(() => {
     if (hasHydrated && !canView) router.replace("/dashboard");
   }, [hasHydrated, canView, router]);
@@ -80,7 +78,6 @@ export default function ReportsPage() {
         <p className="text-sm text-muted-foreground">Generate and export PDF reports · {selectedCity}</p>
       </div>
 
-      {/* Export panel */}
       <div className="rounded-xl border border-border bg-card p-5">
         <h3 className="font-semibold mb-4">Export Reports</h3>
         <div className="flex items-center gap-3 mb-4">
@@ -122,7 +119,6 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      {/* Recent enforcement actions as report records */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="p-5 border-b border-border">
           <h3 className="font-semibold">Recent Enforcement Records</h3>

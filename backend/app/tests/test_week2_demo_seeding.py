@@ -8,7 +8,7 @@ from app.core.config import Settings, settings
 from app.core.security import verify_password
 from app.models.user import User
 
-STRONG = "local-test-only-pw-9f3a1c"  # test fixture value, not a real secret
+STRONG = "local-test-only-pw-9f3a1c"
 
 
 def _static_password_literals():
@@ -79,7 +79,6 @@ async def test_seed_users_with_password_creates_accounts_that_do_not_accept_old_
     assert all(verify_password(STRONG, u.hashed_password) for u in rows)
 
 
-# ---------------- S8: docs exposure and health error text in production --------
 @pytest.mark.parametrize(
     "env,flag,expected",
     [
@@ -87,7 +86,7 @@ async def test_seed_users_with_password_creates_accounts_that_do_not_accept_old_
         ("production", None, False),
         ("production", True, True),
         ("development", False, False),
-        ("production", "", False),  # compose passes an empty string when unset
+        ("production", "", False),
     ],
 )
 def test_api_docs_policy(env, flag, expected):
