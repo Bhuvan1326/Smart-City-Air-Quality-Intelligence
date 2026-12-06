@@ -74,7 +74,6 @@ def decode_token(token: str) -> dict[str, Any]:
         raise ValueError(f"Invalid token: {e}") from e
 
 
-
 _ACTIVE_PREFIX = "refresh:active"
 _REVOKED_PREFIX = "refresh:revoked_family"
 

@@ -67,9 +67,7 @@ class GeminiProvider:
         self.model = model or settings.GEMINI_MODEL
         self._client = genai.Client(
             api_key=self.api_key,
-            http_options=genai_types.HttpOptions(
-                timeout=int(timeout_seconds * 1000)
-            ),
+            http_options=genai_types.HttpOptions(timeout=int(timeout_seconds * 1000)),
         )
 
     async def generate(

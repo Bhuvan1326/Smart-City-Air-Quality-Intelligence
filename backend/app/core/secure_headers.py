@@ -1,12 +1,3 @@
-"""
-SecurityHeadersMiddleware — attaches standard hardening headers to every response.
-
-Covers: clickjacking (X-Frame-Options), MIME sniffing (X-Content-Type-Options),
-transport security (HSTS, production only), referrer leakage (Referrer-Policy),
-browser feature access (Permissions-Policy), and a Content-Security-Policy
-scoped to the API surface (JSON responses + the interactive OpenAPI docs).
-"""
-
 from __future__ import annotations
 
 from collections.abc import Callable

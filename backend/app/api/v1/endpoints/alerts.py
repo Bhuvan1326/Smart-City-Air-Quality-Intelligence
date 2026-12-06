@@ -192,8 +192,6 @@ async def create_alert(
     )
 
 
-
-
 @thresholds_router.get("", response_model=APIResponse[list[AlertThresholdResponse]])
 async def list_thresholds(
     current_user: CurrentUser,

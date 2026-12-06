@@ -1,21 +1,3 @@
-"""
-Input sanitization helpers.
-
-The primary defenses against injection already exist structurally:
-  - SQL injection: every query goes through SQLAlchemy's parameter binding
-    (Core `text()` with bound params, or the ORM) — nowhere in the codebase
-    is user input interpolated directly into SQL strings.
-  - XSS: the frontend is React/Next.js, which escapes interpolated text by
-    default.
-
-This module adds a second layer of defense on top of that structural
-protection for the free-text fields users write (alert messages, enforcement
-notes, descriptions) — stripping control characters, collapsing whitespace,
-enforcing length caps, and rejecting content that contains raw HTML/script
-markup rather than silently "fixing" it (silent rewriting can hide intent
-from moderators reviewing officer notes).
-"""
-
 from __future__ import annotations
 
 import re

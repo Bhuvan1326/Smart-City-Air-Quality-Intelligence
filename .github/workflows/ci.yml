@@ -68,15 +68,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
-      - name: Install development and CI tools
-        run: |
-          python -m pip install \
-            black \
-            isort \
-            ruff \
-            pytest \
-            pytest-cov
-
+      # black/isort/ruff/pytest/pytest-cov come pinned from requirements-dev.txt.
+      # Do NOT reinstall them unpinned here — newer tool versions reformat/lint
+      # differently than the pinned versions the code was checked against.
       - name: Verify installed tools
         run: |
           python --version

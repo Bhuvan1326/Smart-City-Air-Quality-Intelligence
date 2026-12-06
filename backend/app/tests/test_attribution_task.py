@@ -10,7 +10,6 @@ import pytest
 from app.workers.tasks.attribution import PUNE_WARDS, _attribute_sources
 
 
-
 @pytest.mark.parametrize("ward", PUNE_WARDS)
 @pytest.mark.parametrize("hour", [3, 8, 14, 19])
 def test_source_percentages_sum_to_100(ward, hour):
@@ -26,8 +25,6 @@ def test_source_percentages_sum_to_100(ward, hour):
     assert total == pytest.approx(100.0, abs=0.5)
 
 
-
-
 def test_industrial_ward_has_higher_industrial_share_than_residential():
     industrial = _attribute_sources(ward="W03", avg_aqi=100.0, hour=12, dow=2)
     residential = _attribute_sources(ward="W01", avg_aqi=100.0, hour=12, dow=2)
@@ -38,8 +35,6 @@ def test_peak_hour_increases_vehicular_share():
     peak = _attribute_sources(ward="W01", avg_aqi=100.0, hour=8, dow=2)
     off_peak = _attribute_sources(ward="W01", avg_aqi=100.0, hour=2, dow=2)
     assert peak["vehicular_pct"] > off_peak["vehicular_pct"]
-
-
 
 
 def test_confidence_is_not_binary_across_aqi_range():
@@ -91,8 +86,6 @@ def test_confidence_always_within_bounds():
                         ward=ward, avg_aqi=aqi, hour=hour, dow=dow
                     )["overall_confidence"]
                     assert 0.55 <= conf <= 0.90
-
-
 
 
 def test_satellite_agreement_boosts_confidence():

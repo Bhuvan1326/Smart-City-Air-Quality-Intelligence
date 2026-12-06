@@ -156,7 +156,6 @@ class NugenClient:
         assert last_error is not None
         raise last_error
 
-
     async def chat_completion(
         self,
         messages: list[dict],
@@ -203,7 +202,6 @@ class NugenClient:
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
         )
-
 
     async def list_base_models(self) -> list[dict]:
         data = await self._request("GET", "/api/v3/models/base")

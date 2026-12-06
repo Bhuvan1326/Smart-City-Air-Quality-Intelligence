@@ -1,11 +1,3 @@
-"""Waste-Burning & Circular Economy Intelligence endpoint.
-
-Combines a live PM2.5-vs-baseline check, proximity to known biomass-type
-emission sources, ward attribution, and NASA FIRMS satellite thermal
-hotspots (when configured) via app/services/waste_burning.py. Never
-confirms an event — see that module's docstring.
-"""
-
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 

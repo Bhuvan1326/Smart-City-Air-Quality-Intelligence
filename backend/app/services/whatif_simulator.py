@@ -37,14 +37,10 @@ class SimulationResult:
     time_to_effect_hours: int
     reasoning: str
     dispersion_map: list[dict]
-    impact_score: float = (
-        0.0
-    )
+    impact_score: float = 0.0
     confidence_interval_lower: float = 0.0
     confidence_interval_upper: float = 0.0
-    secondary_effects: list[dict] = field(
-        default_factory=list
-    )
+    secondary_effects: list[dict] = field(default_factory=list)
     data_available: bool = True
     data_unavailable_reason: str | None = None
 
@@ -243,9 +239,7 @@ class WhatIfSimulator:
                 self._estimate_co2_impact(source, pct)
                 for source, pct in reductions.items()
             )
-            reduction_pct = sum(reductions.values()) / max(
-                len(reductions), 1
-            )
+            reduction_pct = sum(reductions.values()) / max(len(reductions), 1)
             bundle_reasoning = (
                 f"Policy bundle applying: {', '.join(per_lever_notes)}. "
                 f"Combined expected AQI change: {aqi_delta:+.1f} (from {baseline_aqi:.0f} to {simulated_aqi:.0f})."

@@ -174,8 +174,6 @@ class CivicIssueClusterResponse(BaseSchema):
     last_reported_at: datetime
 
 
-
-
 class MunicipalityCreate(BaseSchema):
     city: str = Field(..., min_length=1, max_length=100)
     name: str = Field(..., min_length=1, max_length=200)

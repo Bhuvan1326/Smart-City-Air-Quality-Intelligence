@@ -109,7 +109,6 @@ ALL_STATIONS = {
 }
 
 
-
 def _sub_index(
     value: float, breakpoints: list[tuple[float, float, int, int]]
 ) -> int | None:
@@ -463,7 +462,6 @@ async def _fetch_aqi_async():
             )
 
     await engine.dispose()
-
 
 
 PUNE_LIVE_LOCK_KEY = "lock:aqi_ingestion:fetch_live_aqi_pune_stations"

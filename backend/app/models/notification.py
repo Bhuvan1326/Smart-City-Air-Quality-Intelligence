@@ -1,13 +1,3 @@
-"""Per-user in-app notifications.
-
-Rows here are created by app.services.notifications.dispatcher.
-NotificationDispatcher at the same point it resolves the real list of
-users a CitizenAlert is for (see `_recipients_for`) — every notification
-traces back to a real CitizenAlert that was actually created for that
-user's ward/city. Nothing here is seeded or fabricated independently of
-that event.
-"""
-
 import uuid
 from datetime import datetime
 

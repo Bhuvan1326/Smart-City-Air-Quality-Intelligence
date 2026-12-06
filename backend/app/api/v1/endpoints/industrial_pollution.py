@@ -1,13 +1,3 @@
-"""Industrial Pollution Intelligence endpoint.
-
-For each active industrial-type emission source, compares the nearest
-station's current AQI against its own 3-day historical baseline (same
-rolling-window convention used elsewhere in this platform), cross-checked
-with permit/violation history and ward attribution. See
-app/services/industrial_pollution.py for the "never confirms a source"
-discipline.
-"""
-
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 

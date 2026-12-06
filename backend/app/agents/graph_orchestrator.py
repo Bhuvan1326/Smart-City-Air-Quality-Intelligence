@@ -1,34 +1,3 @@
-"""
-Real LangGraph orchestration.
-
-app.agents.langgraph_agents.AirQualityOrchestrator (despite its module's
-name) never actually used the `langgraph` package — it's a hand-rolled
-sequential/parallel async orchestrator that mimics LangGraph's state-passing
-style. That implementation is left completely untouched here per this
-change's scope ("extend, don't replace" / "never remove features") — it's
-still a working, tested orchestrator and remains the default at
-POST /api/v1/agents/run.
-
-This module adds a *second*, additive orchestrator built on the real
-`langgraph.graph.StateGraph`, exposed separately at
-POST /api/v1/agents/run-graph, reusing every existing agent class
-unchanged. It also adds one genuinely new node — an Investigation step
-that delegates to a CrewAI crew (see app.agents.crew.investigation_crew)
-when the Attribution Agent's confidence is low — demonstrating the
-LangGraph-orchestrates / CrewAI-executes-autonomous-subtasks split the
-spec asks for.
-
-Graph shape (mirrors AirQualityOrchestrator's dependency order, with
-forecast and attribution both routed through the investigation node so it
-acts as a single proper join point rather than two edges arriving at
-enforcement at different graph depths — see the comment on graph
-construction below for why that matters):
-
-    START -> ingestion -> forecast -----\\
-                       \\-> attribution -> investigation -> enforcement -> policy -> END
-                                                         \\-> advisory -----/
-"""
-
 from __future__ import annotations
 
 import operator

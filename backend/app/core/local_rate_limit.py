@@ -1,20 +1,3 @@
-"""Bounded per-process rate-limit fallback for when Redis is unavailable.
-
-The distributed limiter (`RateLimitMiddleware` + `get_redis`) is the real
-control. This module exists so that a Redis outage degrades to a *bounded*
-in-process limiter instead of silently allowing unlimited traffic (the
-previous fail-open behavior — S9) or taking the whole platform down (a
-naive fail-closed).
-
-Deliberate limitations, documented in docs/week-3/security-validation.md:
-  * Per-process state — limits are NOT shared across workers/containers,
-    so effective global limits scale with the worker count. Acceptable as
-    a degraded safeguard; it is never the primary control.
-  * Only the current minute bucket is retained — memory is O(distinct
-    keys per minute), never O(total requests). Hour-level limits simply
-    do not exist in the fallback.
-"""
-
 from __future__ import annotations
 
 import threading

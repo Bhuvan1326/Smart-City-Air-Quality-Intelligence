@@ -1,11 +1,3 @@
-"""Schemas for the City Sustainability Score endpoint.
-
-Field names and shapes deliberately match the `SustainabilityScore` /
-`SustainabilityComponent` TypeScript interfaces already declared in
-frontend/lib/api/services.ts, which were written ahead of this backend
-endpoint as the intended contract.
-"""
-
 from datetime import datetime
 
 from app.schemas.base import BaseSchema

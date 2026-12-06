@@ -1,11 +1,3 @@
-"""City Sustainability Score endpoint.
-
-Thin wrapper around app.services.sustainability_score — see that
-module's docstring for the scoring methodology and the data-truthfulness
-rules (a component with no on-record data is reported unavailable,
-never defaulted to a placeholder value).
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query

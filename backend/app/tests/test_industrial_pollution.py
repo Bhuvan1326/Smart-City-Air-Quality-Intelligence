@@ -102,8 +102,6 @@ def test_attribution_alone_can_trigger_contributing_source_flag():
     assert result.possible_contributing_source is True
 
 
-
-
 async def _make_source(
     db_session: AsyncSession,
     *,

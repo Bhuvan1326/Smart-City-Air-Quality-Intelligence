@@ -62,8 +62,6 @@ def _make_fail_mock():
     return mock_cm
 
 
-
-
 @pytest.mark.asyncio
 async def test_heat_current_requires_auth(client: AsyncClient):
     resp = await client.get("/api/v1/heat/current?latitude=18.52&longitude=73.85")
@@ -130,8 +128,6 @@ async def test_heat_current_heat_index_used_when_high_humidity(
     assert data["heat_risk"] == "severe"
 
 
-
-
 @pytest.mark.asyncio
 async def test_heat_hourly_requires_auth(client: AsyncClient):
     resp = await client.get("/api/v1/heat/hourly?latitude=18.52&longitude=73.85")
@@ -181,8 +177,6 @@ async def test_heat_hourly_returns_empty_on_api_failure(
         )
     assert resp.status_code == 200
     assert resp.json()["data"]["hours"] == []
-
-
 
 
 @pytest.mark.asyncio
@@ -236,8 +230,6 @@ async def test_heat_forecast_returns_empty_on_api_failure(
     assert resp.json()["data"]["days"] == []
 
 
-
-
 @pytest.mark.asyncio
 async def test_heat_wards_requires_auth(client: AsyncClient):
     resp = await client.get("/api/v1/heat/wards")
@@ -285,8 +277,6 @@ async def test_heat_wards_unavailable_when_weather_fails(
     for ward in wards:
         assert ward["temperature_c"] is None
         assert ward["heat_risk"] is None
-
-
 
 
 @pytest.mark.asyncio

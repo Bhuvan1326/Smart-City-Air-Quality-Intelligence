@@ -1,12 +1,3 @@
-"""Ward-level demographic context for population exposure scoring.
-
-Deliberately has NO seeded default values. Population figures and
-sensitive-site counts must be entered by an administrator from an
-authoritative source (e.g. census data) — see notes field for citation.
-Until a ward has a record here, exposure scoring for that ward reports
-"Unavailable" rather than guessing a population figure.
-"""
-
 from datetime import date
 
 from sqlalchemy import Date, Float, Integer, String, Text

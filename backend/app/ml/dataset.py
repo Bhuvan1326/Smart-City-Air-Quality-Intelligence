@@ -1,17 +1,3 @@
-"""Reproducible hourly ward-level dataset export + gap report (Week 2, D1/E1).
-
-* Read-only (`SET TRANSACTION READ ONLY`); never writes to the database.
-* Works without TimescaleDB (uses date_trunc on UTC timestamps).
-* Excludes quality_flag in ('invalid','synthetic','stale') — the same filter
-  used for training (Week 1 fix M3) so exports match what models may use.
-* Writes no secrets (the database URL is never serialised).
-* Weather columns are exported as stored in aqi_readings. Live OpenAQ ingestion
-  stores NO weather (temperature/humidity/wind are NULL), so weather coverage is
-  reported explicitly rather than assumed.
-
-CLI:  python -m app.ml.dataset --days 90 --out-dir ./exports/hourly_ward
-"""
-
 from __future__ import annotations
 
 import argparse

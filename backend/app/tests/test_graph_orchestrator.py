@@ -23,9 +23,7 @@ def test_agent_output_constructs_without_execution_time_ms():
         supporting_evidence=[],
         data_sources=[],
     )
-    assert (
-        output.execution_time_ms == 0
-    )
+    assert output.execution_time_ms == 0
 
 
 def test_agent_output_still_accepts_explicit_execution_time_ms():
@@ -49,9 +47,7 @@ async def test_investigation_node_skips_crew_when_confidence_high(monkeypatch):
         LangGraphOrchestrator,
     )
 
-    orch = LangGraphOrchestrator.__new__(
-        LangGraphOrchestrator
-    )
+    orch = LangGraphOrchestrator.__new__(LangGraphOrchestrator)
     from app.agents.crew.investigation_crew import InvestigationCrew
 
     orch.investigation_crew = InvestigationCrew()
@@ -77,9 +73,7 @@ async def test_investigation_node_runs_crew_when_confidence_low_and_degrades_wit
     )
     from app.core.config import settings
 
-    monkeypatch.setattr(
-        settings, "GEMINI_API_KEY", ""
-    )
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
 
     orch = LangGraphOrchestrator.__new__(LangGraphOrchestrator)
     from app.agents.crew.investigation_crew import InvestigationCrew
@@ -93,9 +87,7 @@ async def test_investigation_node_runs_crew_when_confidence_low_and_degrades_wit
         "attribution_result": {"data": {"industrial_pct": 40}},
     }
     result = await orch._investigation_node(state)
-    assert (
-        result["investigation_result"]["success"] is False
-    )
+    assert result["investigation_result"]["success"] is False
     assert result["confidence_scores"]["attribution"] == pytest.approx(
         INVESTIGATION_CONFIDENCE_THRESHOLD - 0.2
     )

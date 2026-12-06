@@ -1,20 +1,3 @@
-"""
-Traffic Layer — synthetic demo overlay.
-
-There is no live traffic-sensor integration in this deployment. Instead of
-querying a third-party traffic API, this module derives a simulated traffic
-signal from the same time-of-day rush-hour heuristic already used by the
-forecast and ingestion pipelines (see app/workers/tasks/aqi_ingestion.py and
-app/workers/tasks/forecast.py), anchored to real monitoring station
-locations. Every response is explicitly marked `is_simulated: true` so the
-frontend can label it as demo data (see the "Traffic (Demo)" heatmap layer
-and "Demo Data — not real-time" badge it already ships with).
-
-The AQI-vs-traffic correlation coefficient IS computed for real, with numpy,
-from the paired (simulated traffic level, real observed AQI) series — only
-the traffic input signal itself is synthetic.
-"""
-
 from __future__ import annotations
 
 import random

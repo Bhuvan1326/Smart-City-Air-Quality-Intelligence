@@ -1,22 +1,3 @@
-"""Reproducible walk-forward evaluation of the AQI forecaster vs baselines.
-
-Input : hourly ward CSV produced by `app.ml.dataset` (hour UTC, ward_id,
-        avg_aqi, avg_temp, avg_humidity, avg_wind, ...).
-Method: expanding-window walk-forward. For each fold the model is trained ONLY
-        on rows whose target hour is <= train_end; forecasts are issued at every
-        origin t0 in [train_end, test_end) and scored at t0 + h.
-Fair comparison: every model is scored on the IDENTICAL set of (ward, origin)
-        pairs (the intersection where all required inputs exist).
-Models: persistence, seasonal-naive-24h, seasonal-naive-168h, ward x hour-of-day
-        climatology (training window only), xgboost (horizon 1 only; the serving
-        model is a 1-step model, multi-horizon recursion is NOT evaluated here).
-Nothing is tuned on the evaluation windows (hyperparameters are the fixed
-training constants). If weather is missing the xgboost model is reported as
-unavailable instead of being trained on invented inputs.
-
-CLI: python -m app.ml.evaluation --csv hourly_ward_dataset.csv --out-dir eval_out
-"""
-
 from __future__ import annotations
 
 import argparse

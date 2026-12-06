@@ -230,9 +230,7 @@ def _statistical_forecast(
     """
     forecasts = []
     now = datetime.now(UTC)
-    recursive_aqi = (
-        current_aqi
-    )
+    recursive_aqi = current_aqi
 
     for h in range(1, hours_ahead + 1):
         target_time = now + timedelta(hours=h)
@@ -263,9 +261,7 @@ def _statistical_forecast(
                     recursive_aqi, feat_hour, feat_dow, ward
                 )
                 model_aqi = float(model.predict(features)[0])
-                model_aqi = max(
-                    10.0, min(model_aqi, 500.0)
-                )
+                model_aqi = max(10.0, min(model_aqi, 500.0))
                 model_weight = model_weight_for_horizon(h)
                 forecast_aqi = int(
                     model_aqi * model_weight + statistical_aqi * (1 - model_weight)

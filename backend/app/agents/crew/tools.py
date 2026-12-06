@@ -1,16 +1,3 @@
-"""
-CrewAI tools for the Investigation Crew.
-
-CrewAI tool functions execute synchronously (crewai/litellm's own executor
-calls them directly, not via an event loop we control), while every data
-access in this codebase is async SQLAlchemy. Rather than trying to share
-the calling agent's AsyncSession across that sync/async boundary — which
-risks concurrent use of one connection from two different execution
-contexts — each tool opens its own short-lived engine and event loop via
-`asyncio.run`, exactly the same pattern already used by every Celery task
-in this codebase (see app/workers/tasks/*.py) for the same reason.
-"""
-
 from __future__ import annotations
 
 import asyncio

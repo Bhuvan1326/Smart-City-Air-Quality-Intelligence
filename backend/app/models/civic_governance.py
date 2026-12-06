@@ -1,24 +1,3 @@
-"""Civic governance reference data: municipalities, ward offices, ward
-boundary polygons, and elected ward representatives.
-
-All four are admin-entered with NO seeded defaults, following the exact
-integrity rule already established by WardDemographics/CityWaterResource
-elsewhere in this codebase: a source citation is required, nothing is
-auto-populated, and a lookup that finds no record returns "unavailable"
-rather than guessing. This directly answers the platform-wide instruction
-to replace hardcoded `if city == "Pune"` logic with data-driven lookups —
-these tables are genuinely empty until an administrator populates them,
-which is honest about coverage rather than pretending city-specific
-knowledge this platform doesn't actually have.
-
-WardRepresentative is explicitly NOT the same thing as "responsible civic
-authority" (that's Municipality/Department, from app.services.civic_sla
-and this module) — see the module docstring in
-app/services/civic_governance.py for how the two are kept distinct in API
-responses, per the requirement to never imply an elected official
-personally performs municipal cleanup work.
-"""
-
 from datetime import date, datetime
 
 from geoalchemy2 import Geometry

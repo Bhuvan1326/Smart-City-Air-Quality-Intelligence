@@ -72,8 +72,6 @@ async def _create_reading(
     return reading
 
 
-
-
 def test_resolve_data_source_values():
     assert resolve_data_source("synthetic") == "synthetic"
     assert resolve_data_source("good") == "openaq"
@@ -328,8 +326,6 @@ async def test_heatmap_observations_never_coerce_missing_reading_to_zero_aqi(
     assert len(observations) == 1
     assert observations[0].aqi is None
     assert observations[0].freshness == "unavailable"
-
-
 
 
 @pytest.mark.asyncio

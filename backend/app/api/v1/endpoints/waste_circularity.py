@@ -1,14 +1,3 @@
-"""Smart Waste & Circularity Intelligence endpoint.
-
-Waste figures are admin-entered per ward via the existing demographics
-CRUD endpoints (POST/PATCH /exposure/demographics — see
-app/api/v1/endpoints/exposure.py), reused here rather than duplicated,
-since app.models.demographics.WardDemographics now carries the waste_*
-fields alongside population/green_cover. See
-app/services/waste_circularity.py for the scoring methodology and the
-reasoning behind admin-entered (not live-fetched) municipal waste data.
-"""
-
 from datetime import UTC, datetime
 from typing import Annotated
 

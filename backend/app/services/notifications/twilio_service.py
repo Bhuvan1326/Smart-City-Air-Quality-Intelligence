@@ -134,7 +134,5 @@ class TwilioService:
         response = VoiceResponse()
         response.say(message, language=language)
         response.pause(length=1)
-        response.say(
-            message, language=language
-        )
+        response.say(message, language=language)
         return str(response)

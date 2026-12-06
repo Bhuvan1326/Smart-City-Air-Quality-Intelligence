@@ -114,8 +114,6 @@ def test_far_station_flagged_as_caveat():
     assert any("km away" in o for o in result.supporting_observations)
 
 
-
-
 async def _make_source(
     db_session: AsyncSession,
     *,

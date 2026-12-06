@@ -51,8 +51,6 @@ def base_state(**overrides):
     return state
 
 
-
-
 class _AlwaysSucceeds(BaseAgent):
     name = "always_succeeds"
 
@@ -127,8 +125,6 @@ async def test_run_with_retry_all_attempts_fail():
     assert output.success is False
     assert output.confidence_score == 0.0
     assert "boom" in output.error
-
-
 
 
 @pytest.mark.asyncio
@@ -249,8 +245,6 @@ async def test_fetch_weather_handles_exception():
     assert weather == {}
 
 
-
-
 def test_load_model_no_files_returns_none():
     agent = ForecastAgent(AsyncMock())
     with patch("glob.glob", return_value=[]):
@@ -358,8 +352,6 @@ async def test_forecast_agent_execute_ward_scoped_and_no_forecasts():
     assert output.data["model_version"] == "xgb-v1.0"
 
 
-
-
 @pytest.mark.asyncio
 async def test_attribution_agent_no_attributions():
     session = AsyncMock()
@@ -415,8 +407,6 @@ async def test_attribution_agent_with_hotspots():
 
     assert output.data["top_source"] == "industrial"
     assert len(output.data["hotspots"]) == 1
-
-
 
 
 @pytest.mark.asyncio
@@ -504,8 +494,6 @@ async def test_enforcement_agent_execute_no_hotspots():
 
     assert output.confidence_score == 0.65
     assert output.data["new_recommendations"] == []
-
-
 
 
 @pytest.mark.asyncio
@@ -607,8 +595,6 @@ def test_get_action_known_and_default():
     assert agent._get_action("moderate") == "Monitor air quality alerts."
 
 
-
-
 @pytest.mark.asyncio
 async def test_policy_analytics_with_comparable_policy():
     outcomes = rows_result(
@@ -665,8 +651,6 @@ async def test_policy_analytics_no_comparable_policy():
     assert output.data["best_comparable_policy"] is None
     assert output.confidence_score == 0.50
     assert output.data["recommendations"] == []
-
-
 
 
 def _canned_output(name, confidence=0.7, error=None):

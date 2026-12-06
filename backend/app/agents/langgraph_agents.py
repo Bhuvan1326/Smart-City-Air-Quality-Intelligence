@@ -60,15 +60,11 @@ class AgentOutput:
     reasoning_trace: str
     supporting_evidence: list[dict]
     data_sources: list[str]
-    execution_time_ms: int = (
-        0
-    )
+    execution_time_ms: int = 0
 
     error: str | None = None
     alternative_explanations: list[dict] = field(default_factory=list)
     feature_importance: dict[str, float] = field(default_factory=dict)
-
-
 
 
 class BaseAgent:
@@ -121,8 +117,6 @@ class BaseAgent:
             execution_time_ms=execution_time_ms,
             error=last_error,
         )
-
-
 
 
 class DataIngestionAgent(BaseAgent):
@@ -272,8 +266,6 @@ class DataIngestionAgent(BaseAgent):
         except Exception as e:
             logger.warning("weather_fetch.failed", error=str(e))
         return {}
-
-
 
 
 class ForecastAgent(BaseAgent):
@@ -463,9 +455,7 @@ class ForecastAgent(BaseAgent):
             if d.get("avg_aqi") is not None
         }
         if target_ward not in ward_aqi:
-            ward_aqi[target_ward] = (
-                80.0
-            )
+            ward_aqi[target_ward] = 80.0
 
         adjustment = DispersionModel().compute_ward_adjustment(
             target_ward_id=target_ward,
@@ -497,8 +487,6 @@ class ForecastAgent(BaseAgent):
             ],
             "reasoning": adjustment.reasoning,
         }
-
-
 
 
 class AttributionAgent(BaseAgent):
@@ -655,8 +643,6 @@ class AttributionAgent(BaseAgent):
         )
 
 
-
-
 class EnforcementAgent(BaseAgent):
     """
     Generates ranked, evidence-backed enforcement actions from hotspot data,
@@ -775,8 +761,6 @@ class EnforcementAgent(BaseAgent):
             {"city": city},
         )
         return [dict(row._mapping) for row in result]
-
-
 
 
 class CitizenAdvisoryAgent(BaseAgent):
@@ -915,8 +899,6 @@ class CitizenAdvisoryAgent(BaseAgent):
         return actions.get(risk, "Monitor air quality alerts.")
 
 
-
-
 class PolicyAnalyticsAgent(BaseAgent):
     """
     Cross-city intervention effectiveness analysis and policy recommendations
@@ -1039,8 +1021,6 @@ class PolicyAnalyticsAgent(BaseAgent):
                 "policy_type": 0.25,
             },
         )
-
-
 
 
 class AirQualityOrchestrator:

@@ -1,30 +1,3 @@
-"""Civic Issue Intelligence — citizen-reported issues (garbage, potholes,
-waste burning, etc.), AI-assisted photo classification, GIS ward
-assignment, SLA tracking, a status audit trail, resolution proof, AI
-before/after verification, citizen confirmation, and duplicate-report
-clustering.
-
-See:
-- app/services/civic_photo_classifier.py — the initial AI classification
-  call (real Claude vision, never fabricated; citizen always confirms or
-  overrides).
-- app/services/civic_ward_assignment.py — real PostGIS point-in-polygon
-  ward assignment where a WardBoundary polygon is on file, falling back
-  to an approximate nearest-centroid method, then to "unavailable" — a
-  boundary is never fabricated.
-- app/services/civic_governance.py — municipality/ward-office/department/
-  representative lookups, and the distinction between "responsible civic
-  authority" and "elected ward representative".
-- app/services/civic_sla.py — the static, documented SLA/department
-  mapping.
-- app/services/civic_resolution_verification.py — the real Claude-vision
-  before/after comparison (LIKELY_RESOLVED / NEEDS_REVIEW /
-  INSUFFICIENT_EVIDENCE, never absolute certainty).
-- app/services/civic_duplicate_detection.py — geospatial + type + time-
-  window clustering of likely-duplicate reports (see CivicIssueCluster).
-- app/services/civic_escalation.py — SLA-breach detection and escalation.
-"""
-
 from datetime import datetime
 from enum import Enum
 from typing import TYPE_CHECKING

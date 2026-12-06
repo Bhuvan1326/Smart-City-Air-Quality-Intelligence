@@ -14,8 +14,6 @@ HADAPSAR_SPEC = next(
 )
 
 
-
-
 def test_match_station_prefers_more_recently_active_duplicate():
     """When two candidates both match on name+provider+coordinates (a
     genuine OpenAQ duplicate: an old decommissioned record and a newer
@@ -143,8 +141,6 @@ def test_match_station_matches_each_required_station_by_its_own_name(spec):
     match = pune_stations.match_station([candidate], spec)
     assert match is not None
     assert match["id"] == 1
-
-
 
 
 @pytest.mark.asyncio

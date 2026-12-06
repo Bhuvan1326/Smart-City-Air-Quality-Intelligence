@@ -113,9 +113,7 @@ def _band_for_temperature(temperature_c: float) -> HeatRiskLevel:
     for threshold, level in _TEMPERATURE_BANDS:
         if temperature_c < threshold:
             return level
-    return (
-        HeatRiskLevel.SEVERE
-    )
+    return HeatRiskLevel.SEVERE
 
 
 def assess_heat_risk(

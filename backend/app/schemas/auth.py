@@ -12,10 +12,6 @@ class LoginRequest(BaseSchema):
 
 
 class RegisterRequest(BaseSchema):
-    """Public self-registration. There is no `role` field here on purpose —
-    see AuthService.register(): every account created through this endpoint
-    is always UserRole.CITIZEN. Elevated roles are provisioned separately,
-    never accepted from an unauthenticated request body."""
 
     email: EmailStr
     password: str = Field(min_length=8)

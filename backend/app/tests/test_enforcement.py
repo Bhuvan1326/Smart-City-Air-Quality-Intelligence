@@ -131,8 +131,6 @@ async def test_citizen_cannot_create_enforcement(client: AsyncClient):
     assert resp.status_code == 403
 
 
-
-
 async def _create_user(
     db_session: AsyncSession, email: str, role: UserRole, password: str = "Test@123"
 ) -> User:

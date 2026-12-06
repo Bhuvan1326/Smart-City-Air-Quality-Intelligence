@@ -253,8 +253,6 @@ async def get_grid_carbon_intensity(
     )
 
 
-
-
 @dataclass
 class FuelSourceItem:
     name: str

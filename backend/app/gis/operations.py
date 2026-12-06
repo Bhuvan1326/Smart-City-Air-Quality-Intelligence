@@ -1,10 +1,3 @@
-"""
-GIS Operations Service — PostGIS-backed spatial analysis.
-
-Implements: buffer analysis, nearest neighbor, route optimisation (TSP),
-ward boundaries, point-in-polygon, geofencing, spatial clustering.
-"""
-
 from __future__ import annotations
 
 import math

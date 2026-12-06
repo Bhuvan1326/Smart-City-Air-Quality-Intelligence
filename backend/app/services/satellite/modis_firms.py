@@ -26,9 +26,7 @@ import httpx
 from app.core.config import settings
 from app.core.logging import logger
 
-_SOURCE = (
-    "VIIRS_SNPP_NRT"
-)
+_SOURCE = "VIIRS_SNPP_NRT"
 
 
 @dataclass

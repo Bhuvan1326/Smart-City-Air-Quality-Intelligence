@@ -1,7 +1,3 @@
-"""Authenticated evidence-media route (replaces the former public StaticFiles
-mount). Mounted at settings.MEDIA_URL_PREFIX so URLs already stored in the
-database (/media/evidence/...) keep their shape."""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status

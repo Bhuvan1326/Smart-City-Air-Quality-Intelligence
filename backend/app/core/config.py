@@ -101,9 +101,7 @@ class Settings(BaseSettings):
     GRID_RESOLUTION_KM: float = 1.0
 
     FIREBASE_PROJECT_ID: str = ""
-    FIREBASE_CREDENTIALS_JSON: str = (
-        ""
-    )
+    FIREBASE_CREDENTIALS_JSON: str = ""
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

@@ -1,8 +1,3 @@
-"""
-ML Inference Service — loads trained XGBoost model from registry,
-provides real-time AQI predictions with explainability.
-"""
-
 from __future__ import annotations
 
 import glob

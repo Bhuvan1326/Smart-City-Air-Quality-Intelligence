@@ -1,5 +1,3 @@
-"""Water–Climate Intelligence endpoint."""
-
 from datetime import UTC, datetime
 from typing import Annotated
 

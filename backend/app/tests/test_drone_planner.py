@@ -34,9 +34,7 @@ def test_battery_limit_forces_multiple_sorties_for_large_area():
     )
     assert len(result.sorties) > 1
     for sortie in result.sorties:
-        assert (
-            sortie.estimated_duration_minutes <= 3.5
-        )
+        assert sortie.estimated_duration_minutes <= 3.5
 
 
 def test_unreachable_waypoints_are_excluded_not_force_included():

@@ -88,7 +88,7 @@ def diff_against_baseline(current: list[str], baseline: list[str]):
 async def _current_signatures(database_url: str) -> list[str]:
     from sqlalchemy.ext.asyncio import create_async_engine
 
-    import app.models
+    import app.models  # noqa: F401  (register all models)
     from app.core.database import Base
 
     engine = create_async_engine(database_url)

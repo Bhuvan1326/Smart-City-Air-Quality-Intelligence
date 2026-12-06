@@ -1,27 +1,3 @@
-"""
-Predictive Sensor Maintenance.
-
-Estimates, per monitoring station, whether its readings show signs of sensor
-drift or impending failure, and how urgently it needs a maintenance visit.
-
-Design goals (mirrors the explainability contract used by the LangGraph
-agents elsewhere in this codebase — see app/agents/langgraph_agents.py):
-  - every output carries a confidence score
-  - every output carries a feature-importance breakdown
-  - every output carries a plain-language reasoning trace
-  - every output lists at least one alternative explanation, so an operator
-    reviewing the flag isn't just told "this sensor is broken" with no way
-    to sanity-check it against a more mundane cause
-  - nothing here is a black box: the whole computation is closed-form
-    statistics (CUSUM drift, rolling variance, logistic blend), not a
-    trained model with opaque internals, precisely so it stays inspectable.
-
-This module is pure — it takes readings already pulled from the DB and
-returns a dataclass. The DB/Celery plumbing lives in
-app/workers/tasks/anomaly_detection.py, keeping the maths independently
-testable.
-"""
-
 from __future__ import annotations
 
 import math
@@ -247,9 +223,7 @@ class SensorMaintenancePredictor:
             if drift_rate_per_day > 0:
                 remaining_headroom = max(0.0, 1.0 - drift_score)
                 rul_days = max(1, round(remaining_headroom / drift_rate_per_day))
-                rul_days = min(
-                    rul_days, 365
-                )
+                rul_days = min(rul_days, 365)
                 reasoning.append(
                     f"Drift rate ≈{drift_rate_per_day:.4f}/day → est. {rul_days} days until the sensor "
                     "is likely to need recalibration."

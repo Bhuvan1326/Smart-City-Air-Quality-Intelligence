@@ -78,8 +78,6 @@ def _live_reading(location_id: int, name: str, **overrides):
     return SimpleNamespace(**values)
 
 
-
-
 def test_canonical_set_is_exactly_the_eight_required_stations_in_order():
     codes = [spec.station_code for spec in pune_stations.REQUIRED_STATIONS]
     assert codes == EXPECTED_CODES
@@ -120,8 +118,6 @@ def test_new_stations_carry_no_fabricated_identity(code):
     assert not hasattr(spec, "openaq_location_id")
     assert spec.search_radius_m == pune_stations.REGION_SEARCH_RADIUS_M
     assert spec.search_limit == pune_stations.REGION_SEARCH_LIMIT
-
-
 
 
 @pytest.mark.parametrize(
@@ -173,8 +169,6 @@ def test_retired_openaq_locations_are_never_matched_to_a_current_station():
     ]
     assert pune_stations.match_station(candidates, _spec("PUNE_LIVE_NIGDI")) is None
     assert pune_stations.match_station(candidates, _spec("PUNE_LIVE_HADAPSAR")) is None
-
-
 
 
 @pytest.mark.asyncio
@@ -320,8 +314,6 @@ async def test_retirement_statement_targets_only_alandi_and_karve_road():
     assert "PUNE_LIVE_KARVE_ROAD" in sql
     assert "12042" in sql
     assert "5661" in sql
-
-
 
 
 async def _add_station(

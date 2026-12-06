@@ -96,9 +96,7 @@ async def test_email_channel_skipped_when_user_has_no_email(dispatcher):
 
 @pytest.mark.asyncio
 async def test_sms_channel_skipped_when_twilio_disabled(dispatcher):
-    dispatcher.twilio.is_configured = (
-        False
-    )
+    dispatcher.twilio.is_configured = False
     user = _FakeUser(phone="+911234567890")
     alert = _FakeAlert(AlertChannel.SMS)
 

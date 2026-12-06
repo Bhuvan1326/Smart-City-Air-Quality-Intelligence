@@ -1,22 +1,3 @@
-"""City-level municipal water resource data.
-
-There is no universal free real-time municipal-water API (same conclusion
-already reached for energy demand and municipal waste — see
-app/services/energy_provider.py and app/services/waste_circularity.py).
-Reservoir levels, water consumption, and groundwater depth are instead
-admin-entered here from an authoritative periodic source (e.g. a water
-board / municipal corporation report), following the exact same integrity
-rule already established in app.models.demographics.WardDemographics: NO
-default is seeded, a citation goes in source_note, and data_as_of records
-how current the figures are — since a periodic administrative report can
-never honestly be labeled with a sensor-style minute-scale freshness.
-
-This is city-level (one record per city), not ward-level, because
-reservoirs/water supply systems serve a whole city rather than a single
-ward — a separate table from WardDemographics rather than forcing a
-ward-scoped model to hold a city-scoped figure.
-"""
-
 from datetime import date
 
 from sqlalchemy import Date, Float, String, Text

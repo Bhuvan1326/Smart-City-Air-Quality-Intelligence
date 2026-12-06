@@ -1,11 +1,3 @@
-"""Ward demographics (admin-entered) and population exposure scoring.
-
-No population figure is ever seeded or guessed by this platform — see
-app/models/demographics.py and app/services/population_exposure.py for the
-reasoning. Administrators enter population/sensitive-site counts here from
-an authoritative source (e.g. census data), cited in `source_note`.
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status

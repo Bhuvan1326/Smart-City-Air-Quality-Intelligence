@@ -81,8 +81,6 @@ def test_no_data_does_not_crash():
     assert result.confidence == WasteBurningConfidence.NONE
 
 
-
-
 async def _make_station_with_readings(
     db_session: AsyncSession,
     *,

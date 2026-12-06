@@ -1,16 +1,3 @@
-"""Civic Issue Intelligence endpoint.
-
-Covers: submission (real AI photo classification, citizen always
-confirms/overrides) -> duplicate/cluster detection -> real PostGIS
-ward assignment where a boundary is on file -> municipality/ward-office/
-department/representative context -> SLA -> officer status updates ->
-resolution proof -> AI before/after verification -> citizen confirmation
-(with reopen) -> automatic SLA escalation (also manually triggerable).
-
-See app/models/civic_issue.py and the individual services under
-app/services/civic_* for the honesty rules behind each piece.
-"""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -95,9 +82,7 @@ _ALLOWED_TRANSITIONS: dict[CivicIssueStatus, set[CivicIssueStatus]] = {
         CivicIssueStatus.IN_PROGRESS,
         CivicIssueStatus.ESCALATED,
     },
-    CivicIssueStatus.IN_PROGRESS: {
-        CivicIssueStatus.ESCALATED
-    },
+    CivicIssueStatus.IN_PROGRESS: {CivicIssueStatus.ESCALATED},
     CivicIssueStatus.VERIFIED: {CivicIssueStatus.CLOSED},
     CivicIssueStatus.ESCALATED: {
         CivicIssueStatus.ACKNOWLEDGED,
@@ -681,8 +666,6 @@ async def run_escalation_check(
             newly_escalated=result.newly_escalated,
         )
     )
-
-
 
 
 @router.get("/municipalities", response_model=APIResponse[list[MunicipalityResponse]])

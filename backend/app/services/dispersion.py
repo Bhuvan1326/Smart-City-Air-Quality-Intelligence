@@ -147,9 +147,7 @@ def gaussian_plume_concentration(
     term with downwind travel time (used for PM10; PM2.5 uses ~0, i.e.
     passive-tracer behaviour).
     """
-    wind_speed_mps = max(
-        0.5, wind_speed_mps
-    )
+    wind_speed_mps = max(0.5, wind_speed_mps)
 
     sigma_y, sigma_z = plume_spread(downwind_m, stability)
 
@@ -290,9 +288,7 @@ class DispersionModel:
             )
 
             pm25_contribution = min(source_aqi * 0.4, pm25_factor * 1000)
-            pm10_contribution = min(
-                source_aqi * 0.3, pm10_factor * 1000
-            )
+            pm10_contribution = min(source_aqi * 0.3, pm10_factor * 1000)
 
             contributions.append(
                 WardTransportContribution(

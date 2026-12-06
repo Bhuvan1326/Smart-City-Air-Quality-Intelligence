@@ -1,15 +1,3 @@
-"""Forecast provenance + training/serving feature-time alignment (Week 2 F1/F2).
-
-Pure functions (no I/O) shared by the worker, the registry, the response schema
-and the tests, so labels and behaviour cannot drift apart.
-
-Allowed `source` values (and ONLY these):
-  trained_model            model output used at full weight
-  model_statistical_blend  model output blended with the statistical estimate
-  statistical_fallback     purely statistical (no model, model failed, or the
-                           blend weight has decayed to zero)
-"""
-
 SOURCE_TRAINED = "trained_model"
 SOURCE_BLEND = "model_statistical_blend"
 SOURCE_STATISTICAL = "statistical_fallback"

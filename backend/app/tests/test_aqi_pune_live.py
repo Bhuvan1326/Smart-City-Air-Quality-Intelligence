@@ -93,8 +93,6 @@ def test_match_station_never_picks_nearest_when_name_disagrees():
     assert pune_stations.match_station(candidates, HADAPSAR_SPEC) is None
 
 
-
-
 @pytest.mark.asyncio
 async def test_ingest_one_pune_station_resolves_and_inserts_first_time():
     session = make_db_session()
@@ -641,8 +639,6 @@ async def test_fetch_pune_live_stations_async_skips_when_lock_held():
 
     mock_create_engine.assert_not_called()
     assert summary == {"_skipped": "already_running"}
-
-
 
 
 async def _create_pune_live_station(

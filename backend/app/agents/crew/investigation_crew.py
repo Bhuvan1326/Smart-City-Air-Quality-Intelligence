@@ -1,31 +1,3 @@
-"""
-Investigation Crew (CrewAI).
-
-Extends the existing LangGraph-orchestrated agent pipeline rather than
-replacing it — this crew is invoked as one node within
-app.agents.graph_orchestrator's real langgraph.graph.StateGraph, only when
-the Attribution Agent's confidence falls below a threshold. LangGraph
-handles the fixed, deterministic pipeline (ingest -> forecast/attribute ->
-enforce -> advise -> analyze); CrewAI handles this one genuinely
-open-ended, exploratory sub-task — gathering and weighing corroborating
-evidence from several independent sources, which benefits from CrewAI's
-agent-to-agent task delegation rather than a fixed graph edge.
-
-Requires an LLM (GEMINI_API_KEY) — unlike every other feature added in
-this codebase, autonomous multi-agent reasoning genuinely can't be done for
-free. `InvestigationCrew.is_available` gates this cleanly: when no key is
-configured, the graph node skips the crew and proceeds with the
-Attribution Agent's own confidence unchanged, exactly like the
-Firebase/Twilio/satellite integrations degrade when their credentials
-aren't configured.
-
-Uses Google Gemini through CrewAI's built-in LiteLLM integration (model
-string "gemini/<model>") rather than the app's own GeminiProvider — CrewAI
-owns the LLM call inside its Agent/Crew orchestration loop, so there's no
-place for our provider wrapper to sit in that flow. LiteLLM is CrewAI's own
-provider abstraction for this.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -41,12 +13,8 @@ MAX_RETRIES = 2
 class InvestigationResult:
     ward_id: str
     ran: bool
-    corroboration_score: (
-        float
-    )
-    confidence_adjustment: (
-        float
-    )
+    corroboration_score: float
+    confidence_adjustment: float
     summary: str
     reasoning_trace: list[str] = field(default_factory=list)
     sources_consulted: list[str] = field(default_factory=list)

@@ -1,9 +1,3 @@
-"""
-Middleware:
-  - RateLimitMiddleware: per-IP sliding window via Redis
-  - AuditLogMiddleware: logs all mutating API calls to audit_logs table
-"""
-
 from __future__ import annotations
 
 import ipaddress

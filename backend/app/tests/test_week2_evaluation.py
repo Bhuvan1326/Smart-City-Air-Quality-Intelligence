@@ -113,15 +113,11 @@ def test_training_never_uses_rows_at_or_after_train_end():
     base = _series(days=14)
     poisoned = base.copy()
     cutoff = START + pd.Timedelta(hours=24 * 7)
-    poisoned.loc[
-        poisoned["hour"] >= cutoff, "avg_aqi"
-    ] += 1000.0
+    poisoned.loc[poisoned["hour"] >= cutoff, "avg_aqi"] += 1000.0
     r = ev.evaluate(base, horizons=(1,), initial_train_hours=24 * 7, test_hours=24 * 7)
     rp = ev.evaluate(
         poisoned, horizons=(1,), initial_train_hours=24 * 7, test_hours=24 * 7
     )
     c0 = {x["model"]: x["mae"] for x in r["rows"]}["climatology"]
     c1 = {x["model"]: x["mae"] for x in rp["rows"]}["climatology"]
-    assert c1 == pytest.approx(
-        c0 + 1000.0, rel=1e-6
-    )
+    assert c1 == pytest.approx(c0 + 1000.0, rel=1e-6)

@@ -14,7 +14,6 @@ from app.workers.tasks.forecast import (
 )
 
 
-
 def test_build_forecast_features_shape_and_order():
     features = _build_forecast_features(
         current_aqi=120.0, hour=8, day_of_week=2, ward="W03"
@@ -45,8 +44,6 @@ def test_build_forecast_features_uses_documented_climatology_placeholders():
     assert row[5] == 26.0
     assert row[6] == 55.0
     assert row[7] == 3.0
-
-
 
 
 def test_statistical_forecast_returns_one_entry_per_hour():
@@ -90,8 +87,6 @@ def test_statistical_forecast_industrial_ward_has_higher_industrial_contribution
         industrial[0]["contributing_factors"]["industrial"]
         > residential[0]["contributing_factors"]["industrial"]
     )
-
-
 
 
 class _FakeModel:
@@ -141,8 +136,6 @@ def test_statistical_forecast_survives_a_model_that_raises():
     )
     assert len(forecasts) == 2
     assert all(f["aqi_forecast"] >= 10 for f in forecasts)
-
-
 
 
 def test_load_latest_model_returns_none_when_registry_empty(tmp_path, monkeypatch):

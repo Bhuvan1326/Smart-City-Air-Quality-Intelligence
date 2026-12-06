@@ -6,19 +6,9 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import create_engine, inspect, text
 
+import app.models  # noqa: F401  (register all models on Base.metadata)
 from app.core.config import settings
 from app.core.database import Base
-
-from app.models import (
-    analytics,
-    civic_issue,
-    emission_source,
-    enforcement,
-    monitoring,
-    notification,
-    user,
-)
-
 from app.tests.conftest import TEST_DB_URL
 
 BACKEND_ROOT = Path(__file__).resolve().parent.parent.parent

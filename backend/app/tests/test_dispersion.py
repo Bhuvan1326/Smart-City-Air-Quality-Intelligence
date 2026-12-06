@@ -70,7 +70,6 @@ def test_unstable_class_produces_wider_plume_than_stable_at_same_distance():
     assert sigma_y_unstable > sigma_y_stable
 
 
-
 WARD_COORDS = {
     "W01": (18.5074, 73.8077),
     "W02": (18.5308, 73.8475),

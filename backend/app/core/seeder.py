@@ -1,10 +1,3 @@
-"""
-Demo data seeder — runs on startup in development mode. Seeds every city
-that has monitoring stations defined (currently Pune and Mumbai), not
-just Pune. Uses only free/open data sources. No paid API keys required
-for demo.
-"""
-
 import hashlib
 import random
 from datetime import UTC, date, datetime, timedelta

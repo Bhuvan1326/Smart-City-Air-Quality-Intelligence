@@ -5,8 +5,6 @@ from app.schemas.base import BaseSchema
 
 
 class DataFreshnessKPI(BaseSchema):
-    """K1 (docs/week-1/kpi-definitions.md): share of active stations whose latest
-    NON-synthetic reading is within the freshness threshold."""
 
     city: str
     as_of: datetime

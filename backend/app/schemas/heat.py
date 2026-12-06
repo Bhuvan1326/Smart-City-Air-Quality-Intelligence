@@ -4,15 +4,6 @@ from app.schemas.base import BaseSchema
 
 
 class HeatAssessmentResponse(BaseSchema):
-    """Urban heat-risk assessment with per-component provenance.
-
-    air_temperature is a genuine LIVE reading (Open-Meteo, no key needed) —
-    when the live call fails, every temperature/risk field is null and
-    air_temperature_source_type is "unavailable"; no value is fabricated.
-    mean_ndvi, when present, is a SATELLITE OBSERVATION with its own
-    (non-real-time) observed date — never conflated with "live". heat_risk
-    is CALCULATED from both — see methodology.
-    """
 
     latitude: float
     longitude: float

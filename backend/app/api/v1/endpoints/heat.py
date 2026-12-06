@@ -1,12 +1,3 @@
-"""Urban Heat-Island Intelligence endpoints.
-
-Combines a genuinely live current-temperature reading (Open-Meteo) with an
-optional satellite vegetation signal (Sentinel-2 NDVI) into a CALCULATED
-heat-risk assessment. New endpoints add hourly forecast, 7-day outlook,
-ward-level parallel assessment, and 30-day history from the heat_readings
-table.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -49,8 +40,6 @@ DBSession = Annotated[AsyncSession, Depends(get_db)]
 router = APIRouter(prefix="/heat", tags=["Urban Heat Intelligence"])
 
 _OPEN_METEO_TIMEOUT = 15.0
-
-
 
 
 @router.get("/current", response_model=APIResponse[HeatAssessmentResponse])
@@ -177,8 +166,6 @@ async def get_current_heat_assessment(
     )
 
 
-
-
 @router.get("/hourly", response_model=APIResponse[HeatHourlyResponse])
 async def get_hourly_forecast(
     current_user: CurrentUser,
@@ -245,8 +232,6 @@ async def get_hourly_forecast(
         )
 
     return APIResponse(data=HeatHourlyResponse(hours=points, fetched_at=fetched_at))
-
-
 
 
 @router.get("/forecast", response_model=APIResponse[HeatForecastResponse])
@@ -325,8 +310,6 @@ async def get_daily_forecast(
         )
 
     return APIResponse(data=HeatForecastResponse(days=days, fetched_at=fetched_at))
-
-
 
 
 async def _assess_ward(
@@ -412,8 +395,6 @@ async def get_ward_heat_assessment(
     wards = [r for r in results if isinstance(r, WardHeatAssessment)]
     wards.sort(key=lambda w: w.ward_id)
     return APIResponse(data=WardHeatResponse(wards=wards, fetched_at=fetched_at))
-
-
 
 
 @router.get("/history", response_model=APIResponse[HeatHistoryResponse])

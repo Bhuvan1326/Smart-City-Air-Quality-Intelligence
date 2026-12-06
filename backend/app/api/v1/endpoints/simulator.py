@@ -169,9 +169,7 @@ async def digital_twin_dispersion(
                 concentration = 0.0
             else:
                 _sigma_y, sigma_z = plume_spread(along_wind_m, stability)
-                ground_term = math.exp(
-                    -0.5 * (H / sigma_z) ** 2
-                )
+                ground_term = math.exp(-0.5 * (H / sigma_z) ** 2)
                 concentration = (
                     gaussian_plume_concentration(
                         along_wind_m,
