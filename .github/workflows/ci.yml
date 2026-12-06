@@ -68,9 +68,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
-      # black/isort/ruff/pytest/pytest-cov come pinned from requirements-dev.txt.
-      # Do NOT reinstall them unpinned here — newer tool versions reformat/lint
-      # differently than the pinned versions the code was checked against.
       - name: Verify installed tools
         run: |
           python --version
